@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Time;
 import Toybox.WatchUi;
 
 //
@@ -13,9 +14,9 @@ class HourlyChartView extends WatchUi.View {
     private const MARGIN   = 16;
     // Chart boundaries — kept away from bezel corners and footer
     private const CHART_X  = 22;   // room for Y-axis labels on the left
-    private const CHART_Y  = 26;   // below header row
-    private const CHART_W  = 146;
-    private const CHART_H  = 106;  // bottom at Y=132; footer starts at Y=144
+    private const CHART_Y  = 75;   // below header row
+    private const CHART_W  = 140;
+    private const CHART_H  = 75;   // compact chart; footer starts below
 
     private var _model       as BatteryModel;
     private var _windowHours as Number;
@@ -25,8 +26,8 @@ class HourlyChartView extends WatchUi.View {
     function initialize(model as BatteryModel) {
         View.initialize();
         _model       = model;
-        _windows     = [3, 6, 12, 24] as Array;
-        _windowIdx   = 3;
+        _windows     = [3, 6, 12, 24] as Array; 
+        _windowIdx   = 1;
         _windowHours = _windows[_windowIdx];
     }
 
@@ -42,7 +43,45 @@ class HourlyChartView extends WatchUi.View {
         dc.clear();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
 
-        var slice = _model.getHourlySlice(_windowHours);
+        // --- MOCK DATA: remove this block and uncomment the real call below ---
+        var now = Time.now().value() as Number;
+        var allMock = [
+            { "t" => now - 86400, "b" => 95, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 82800, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 79200, "b" => 78, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 75600, "b" => 64, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 72000, "b" => 50, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 68400, "b" => 36, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 64800, "b" => 21, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 61200, "b" => 18, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 57600, "b" => 5, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 54000, "b" => 2, "c" => CHARGE_USB,         "s" => 0 },
+            { "t" => now - 50400, "b" => 10, "c" => CHARGE_USB,         "s" => 0 },
+            { "t" => now - 46800, "b" => 20, "c" => CHARGE_USB, "s" => 0 },
+            { "t" => now - 43200, "b" => 35, "c" => CHARGE_USB, "s" => 0 },
+            { "t" => now - 39600, "b" => 42, "c" => CHARGE_USB, "s" => 0 },
+            { "t" => now - 36000, "b" => 52, "c" => CHARGE_USB, "s" => 0 },
+            { "t" => now - 32400, "b" => 50, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 28800, "b" => 50, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 25200, "b" => 50, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 21600, "b" => 51, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 18000, "b" => 58, "c" => CHARGE_USB, "s" => 0 },
+            { "t" => now - 14400, "b" => 64, "c" => CHARGE_USB, "s" => 0 },
+            { "t" => now - 10800, "b" => 75, "c" => CHARGE_USB, "s" => 0 },
+            { "t" => now - 7200,  "b" => 86, "c" => CHARGE_USB, "s" => 0 },
+            { "t" => now - 3600,  "b" => 90, "c" => CHARGE_USB, "s" => 0 },
+            { "t" => now,         "b" => 100, "c" => CHARGE_USB, "s" => 0 }
+        ] as Array;
+        var cutoff = now - (_windowHours * 3600);
+        var slice = [] as Array;
+        for (var i = 0; i < allMock.size(); i++) {
+            if ((allMock[i]["t"] as Number) > cutoff) {
+                slice.add(allMock[i]);
+            }
+
+        }
+        // --- END MOCK DATA ---
+        // var slice = _model.getHourlySlice(_windowHours);
 
         _drawHeader(dc);
 
@@ -68,10 +107,12 @@ class HourlyChartView extends WatchUi.View {
 
     private function _drawGrid(dc as Graphics.Dc) as Void {
         // Dashed horizontal lines at 25 %, 50 %, 75 %
-        var percents = [25, 50, 75] as Array;
+        // var labelW = dc.getTextWidthInPixels("75", Graphics.FONT_XTINY);
+        var gridX  = CHART_X + 10;
+        var percents = [0, 25, 50, 75, 100] as Array;
         for (var i = 0; i < percents.size(); i++) {
             var y = _batteryToY(percents[i]);
-            var x = CHART_X;
+            var x = gridX;
             while (x < CHART_X + CHART_W) {
                 dc.drawPoint(x, y);
                 dc.drawPoint(x + 1, y);
@@ -83,49 +124,58 @@ class HourlyChartView extends WatchUi.View {
     private function _drawYAxisLabels(dc as Graphics.Dc) as Void {
         // Only label the three grid lines (25/50/75) — omitting 0 and 100
         // prevents overlap with the chart top edge, chart bottom edge, and footer.
-        dc.drawText(CHART_X - 2, _batteryToY(75), Graphics.FONT_XTINY,
+        var fontH = dc.getFontHeight(Graphics.FONT_XTINY) / 2;
+          dc.drawText(CHART_X+3, _batteryToY(100) - fontH, Graphics.FONT_XTINY,
+            "100", Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(CHART_X+3, _batteryToY(75) - fontH, Graphics.FONT_XTINY,
             "75", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(CHART_X - 2, _batteryToY(50), Graphics.FONT_XTINY,
+        dc.drawText(CHART_X+3, _batteryToY(50) - fontH, Graphics.FONT_XTINY,
             "50", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(CHART_X - 2, _batteryToY(25), Graphics.FONT_XTINY,
+        dc.drawText(CHART_X+3, _batteryToY(25) - fontH, Graphics.FONT_XTINY,
             "25", Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(CHART_X+3, _batteryToY(0) - fontH, Graphics.FONT_XTINY,
+            "0", Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     private function _drawChart(dc as Graphics.Dc, slice as Array) as Void {
         var count = slice.size();
-        var xStep = (count > 1) ? CHART_W.toFloat() / (count - 1) : 0.0f;
+        var chartStartX = CHART_X + 8;
+        var chartW = CHART_W ;
+        var xStep = (count > 1) ? chartW.toFloat() / (count - 1) : 0.0f;
 
-        var prevX = -1;
+        var prevX = -1; 
         var prevY = -1;
 
         for (var i = 0; i < count; i++) {
             var reading = slice[i];
-            var px = (CHART_X + (i * xStep)).toNumber();
+            var px = (chartStartX + (i * xStep)).toNumber();
             var py = _batteryToY(reading["b"] as Number);
 
             if (prevX >= 0) {
                 dc.drawLine(prevX, prevY, px, py);
             }
-            dc.fillCircle(px, py, 3);
+            dc.fillCircle(px, py , 3);
 
             prevX = px;
             prevY = py;
         }
     }
-
+ 
     private function _drawFooter(dc as Graphics.Dc, slice as Array) as Void {
         // Footer starts at Y=144 — safely below chart bottom (Y=132) and the
         // lowest Y-axis label which sits inside the chart area.
         var rate    = _model.calculateRate(slice);
-        dc.drawText(MARGIN, 144, Graphics.FONT_XTINY,
-            "Rate: " + BatteryModel.formatRate(rate),
-            Graphics.TEXT_JUSTIFY_LEFT);
+       
 
         var reading  = _model.getCurrentReading();
         var charging = (reading["c"] as Number) != CHARGE_DISCHARGING;
         var remHours = _model.estimateRemainingHours(reading["b"] as Number, rate);
-        dc.drawText(MARGIN, 158, Graphics.FONT_XTINY,
+         dc.drawText(MARGIN, 30, Graphics.FONT_XTINY,
             "Est: " + BatteryModel.formatRemaining(remHours, charging),
+            Graphics.TEXT_JUSTIFY_LEFT);
+
+         dc.drawText(MARGIN + 15, 152, Graphics.FONT_XTINY,
+            "Rate: " + BatteryModel.formatRate(rate),
             Graphics.TEXT_JUSTIFY_LEFT);
     }
 
