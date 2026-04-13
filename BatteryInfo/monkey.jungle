@@ -1,0 +1,7 @@
+project.manifest = manifest.xml
+
+base.sourcePath = source/**.mc
+base.resourcePath = resources
+
+instinct3solar45mm.sourcePath = $(base.sourcePath)
+instinct3solar45mm.resourcePath = $(base.resourcePath)
