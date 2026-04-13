@@ -4,7 +4,7 @@ import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as Array;
+const DAY_NAMES = [ "M", "T", "W", "T", "F", "S", "S"] as Array;
 
 //
 // DailyChartView — Page 4
@@ -14,13 +14,17 @@ const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as Array;
 class DailyChartView extends WatchUi.View {
 
     private const SCREEN_W = 176;
-    private const MARGIN   = 8;
+    private const MARGIN   = 16;
     // Chart boundaries — leave room for header, day labels, and footer
     private const CHART_X  = 22;
-    private const CHART_Y  = 26;
-    private const CHART_W  = 146;
-    private const CHART_H  = 96;   // bottom at Y=122; day labels at Y=126; footer at Y=144
+    private const CHART_Y  = 70;
+    private const CHART_W  = 140;
+    private const CHART_H  = 75;   // bottom at Y=122; day labels at Y=126; footer at Y=144
     private const LABEL_Y  = 126;  // day-name row
+
+    private const SUB_CX = 144;
+    private const SUB_CY = 31;
+
 
     private var _model      as BatteryModel;
     private var _windowDays as Number;
@@ -47,7 +51,27 @@ class DailyChartView extends WatchUi.View {
         dc.clear();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
 
-        var slice = _model.getDailySlice(_windowDays);
+        // --- MOCK DATA: remove this block and uncomment the real call below ---
+        var now = Time.now().value() as Number;
+        var allMock = [
+            { "t" => now - 604800, "b" => 95, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 518400, "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 432000, "b" => 68, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 345600, "b" => 55, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 259200, "b" => 40, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 172800, "b" => 72, "c" => CHARGE_USB,         "s" => 0 },
+            { "t" => now - 86400,  "b" => 60, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now,          "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 }
+        ] as Array;
+        var cutoff = now - (_windowDays * 86400);
+        var slice = [] as Array;
+        for (var i = 0; i < allMock.size(); i++) {
+            if ((allMock[i]["t"] as Number) > cutoff) {
+                slice.add(allMock[i]);
+            }
+        }
+        // --- END MOCK DATA ---
+        // var slice = _model.getDailySlice(_windowDays);
 
         _drawHeader(dc);
 
@@ -67,60 +91,81 @@ class DailyChartView extends WatchUi.View {
         // Y=12: clear of top-corner bezel cutoff
         dc.drawText(MARGIN, 12, Graphics.FONT_XTINY,
             "DAILY", Graphics.TEXT_JUSTIFY_LEFT);
-        dc.drawText(SCREEN_W - MARGIN, 12, Graphics.FONT_XTINY,
-            "[" + _windowDays.toString() + "d]", Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(SUB_CX, SUB_CY-8, Graphics.FONT_XTINY,
+            "[" + _windowDays.toString() + "d]", Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     private function _drawGrid(dc as Graphics.Dc) as Void {
-        var percents = [25, 50, 75] as Array;
+        var gridX  = CHART_X + 10;
+        var percents = [0, 25, 50, 75, 100] as Array;
         for (var i = 0; i < percents.size(); i++) {
             var y = _batteryToY(percents[i]);
-            var x = CHART_X;
-            while (x < CHART_X + CHART_W) {
+            var x = gridX;
+            while (x < SCREEN_W) {
                 dc.drawPoint(x, y);
                 dc.drawPoint(x + 1, y);
                 x += 4;
             }
         }
-        // Solid bottom axis line
-        dc.drawLine(CHART_X, CHART_Y + CHART_H, CHART_X + CHART_W, CHART_Y + CHART_H);
     }
 
     private function _drawYAxisLabels(dc as Graphics.Dc) as Void {
-        // Label the three grid lines only; omit 0 (overlaps bottom axis / day labels)
-        // and 100 (too close to chart top edge).
-        dc.drawText(CHART_X - 2, _batteryToY(75), Graphics.FONT_XTINY,
+        var fontH = dc.getFontHeight(Graphics.FONT_XTINY) / 2;
+        dc.drawText(CHART_X + 3, _batteryToY(100) - fontH, Graphics.FONT_XTINY,
+            "100", Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(CHART_X + 3, _batteryToY(75) - fontH, Graphics.FONT_XTINY,
             "75", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(CHART_X - 2, _batteryToY(50), Graphics.FONT_XTINY,
+        dc.drawText(CHART_X + 3, _batteryToY(50) - fontH, Graphics.FONT_XTINY,
             "50", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(CHART_X - 2, _batteryToY(25), Graphics.FONT_XTINY,
+        dc.drawText(CHART_X + 3, _batteryToY(25) - fontH, Graphics.FONT_XTINY,
             "25", Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(CHART_X + 3, _batteryToY(0) - fontH, Graphics.FONT_XTINY,
+            "0", Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     private function _drawBars(dc as Graphics.Dc, slice as Array) as Void {
-        var count = slice.size();
+        var slots = _windowDays;
         var gap   = 2;
-        var barW  = (CHART_W / count) - gap;
+        var barW  = (CHART_W / slots) - gap;
         if (barW < 2) { barW = 2; }
 
-        var totalUsed = (barW + gap) * count;
+        var totalUsed = (barW + gap) * slots;
         var offsetX   = (CHART_W - totalUsed) / 2;
         if (offsetX < 0) { offsetX = 0; }
         var startX    = CHART_X + offsetX;
 
-        for (var i = 0; i < count; i++) {
-            var reading = slice[i];
-            var level   = reading["b"] as Number;
-            var barH    = (level * CHART_H) / 100;
-            var barX    = startX + i * (barW + gap);
-            var barY    = CHART_Y + CHART_H - barH;
+        // Build a lookup: for each day slot (0 = oldest, slots-1 = today),
+        // check if we have data for that day.
+        var now = Time.now().value() as Number;
+        for (var slot = 0; slot < slots; slot++) {
+            var barX = startX + slot * (barW + gap);
+            // Day boundary for this slot (days ago from now)
+            var daysAgo = slots - 1 - slot;
+            var slotStart = now - ((daysAgo + 1) * 86400);
+            var slotEnd   = now - (daysAgo * 86400);
 
-            if (barH > 0) {
-                dc.fillRectangle(barX, barY, barW, barH);
+            // Find a reading that falls in this slot
+            var found = false;
+            for (var j = 0; j < slice.size(); j++) {
+                var t = slice[j]["t"] as Number;
+                if (t > slotStart && t <= slotEnd) {
+                    var level = slice[j]["b"] as Number;
+                    var barH  = (level * CHART_H) / 100;
+                    var barY  = CHART_Y + CHART_H - barH;
+                    if (barH > 0) {
+                        dc.fillRectangle(barX, barY, barW, barH);
+                    }
+                    _drawDayLabel(dc, t, barX + barW / 2);
+                    found = true;
+                    break;
+                }
             }
-            dc.drawRectangle(barX, CHART_Y, barW, CHART_H);
 
-            _drawDayLabel(dc, reading["t"] as Number, barX + barW / 2);
+            // Draw day label even if no data, based on the slot's date
+            if (!found) {
+                var slotMid = now - (daysAgo * 86400) - 43200;
+                _drawDayLabel(dc, slotMid, barX + barW / 2);
+            }
         }
     }
 
@@ -129,18 +174,16 @@ class DailyChartView extends WatchUi.View {
         var info   = Gregorian.info(moment, Time.FORMAT_SHORT);
         var dow    = info.day_of_week;
         var name   = (dow >= 1 && dow <= 7) ? DAY_NAMES[dow - 1] : "?";
-        dc.drawText(centerX, LABEL_Y, Graphics.FONT_XTINY, name,
+        dc.drawText(centerX, LABEL_Y + 20, Graphics.FONT_XTINY, name,
             Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     private function _drawFooter(dc as Graphics.Dc, slice as Array) as Void {
-        // Y=144 is safely below day labels (LABEL_Y=126 + ~12px font = Y=138)
         var rate = _model.calculateRate(slice);
-        dc.drawText(MARGIN, 144, Graphics.FONT_XTINY,
+        dc.drawText(MARGIN-12, 34, Graphics.FONT_XTINY,
             "Avg: " + BatteryModel.formatRate(rate),
             Graphics.TEXT_JUSTIFY_LEFT);
-        dc.drawText(SCREEN_W - MARGIN, 144, Graphics.FONT_XTINY,
-            "ENTER:cycle", Graphics.TEXT_JUSTIFY_RIGHT);
+       
     }
 
     private function _batteryToY(pct as Number) as Number {

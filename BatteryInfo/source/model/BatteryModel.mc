@@ -106,7 +106,7 @@ class BatteryModel {
         var result = [] as Array;
         for (var i = 0; i < _hourlyData.size(); i++) {
             var r = _hourlyData[i] as Dictionary;
-            if ((r["t"] as Number) >= cutoff) {
+            if ((r["t"] as Number) > cutoff) {
                 result.add(r);
             }
         }

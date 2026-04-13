@@ -29,7 +29,6 @@ class RatesView extends WatchUi.View {
         // Centered at Y=12 avoids top-corner bezel cutoff on both sides.
         dc.drawText(SCREEN_W / 2, 12, Graphics.FONT_XTINY,
             "RATES", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawLine(MARGIN, 26, SCREEN_W - MARGIN, 26);
 
         // ── Rate rows ────────────────────────────────────────────────────────
         // 5 windows, 28 px row step, FONT_SMALL.

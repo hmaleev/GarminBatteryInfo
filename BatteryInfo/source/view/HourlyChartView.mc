@@ -18,6 +18,10 @@ class HourlyChartView extends WatchUi.View {
     private const CHART_W  = 140;
     private const CHART_H  = 75;   // compact chart; footer starts below
 
+    private const SUB_CX = 144;
+    private const SUB_CY = 31;
+
+
     private var _model       as BatteryModel;
     private var _windowHours as Number;
     private var _windows     as Array;
@@ -46,32 +50,33 @@ class HourlyChartView extends WatchUi.View {
         // --- MOCK DATA: remove this block and uncomment the real call below ---
         var now = Time.now().value() as Number;
         var allMock = [
-            { "t" => now - 86400, "b" => 95, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 86400, "b" => 100, "c" => CHARGE_DISCHARGING, "s" => 0 },
             { "t" => now - 82800, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 79200, "b" => 78, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 75600, "b" => 64, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 72000, "b" => 50, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 68400, "b" => 36, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 64800, "b" => 21, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 61200, "b" => 18, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 57600, "b" => 5, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 54000, "b" => 2, "c" => CHARGE_USB,         "s" => 0 },
-            { "t" => now - 50400, "b" => 10, "c" => CHARGE_USB,         "s" => 0 },
-            { "t" => now - 46800, "b" => 20, "c" => CHARGE_USB, "s" => 0 },
-            { "t" => now - 43200, "b" => 35, "c" => CHARGE_USB, "s" => 0 },
-            { "t" => now - 39600, "b" => 42, "c" => CHARGE_USB, "s" => 0 },
-            { "t" => now - 36000, "b" => 52, "c" => CHARGE_USB, "s" => 0 },
-            { "t" => now - 32400, "b" => 50, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 28800, "b" => 50, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 25200, "b" => 50, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 21600, "b" => 51, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 18000, "b" => 58, "c" => CHARGE_USB, "s" => 0 },
-            { "t" => now - 14400, "b" => 64, "c" => CHARGE_USB, "s" => 0 },
-            { "t" => now - 10800, "b" => 75, "c" => CHARGE_USB, "s" => 0 },
-            { "t" => now - 7200,  "b" => 86, "c" => CHARGE_USB, "s" => 0 },
-            { "t" => now - 3600,  "b" => 90, "c" => CHARGE_USB, "s" => 0 },
-            { "t" => now,         "b" => 100, "c" => CHARGE_USB, "s" => 0 }
+            { "t" => now - 79200, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 75600, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 72000, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 68400, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 64800, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 61200, "b" => 89, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 57600, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 54000, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 50400, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 46800, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 43200, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 39600, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 36000, "b" => 86, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 32400, "b" => 86, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 28800, "b" => 85, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 25200, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 21600, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 18000, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 14400, "b" => 83, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 10800, "b" => 83, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 7200,  "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 3600,  "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now,         "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
         ] as Array;
+
         var cutoff = now - (_windowHours * 3600);
         var slice = [] as Array;
         for (var i = 0; i < allMock.size(); i++) {
@@ -100,9 +105,9 @@ class HourlyChartView extends WatchUi.View {
     private function _drawHeader(dc as Graphics.Dc) as Void {
         // Y=12: far enough from the top-corner bezel cutoff
         dc.drawText(MARGIN, 12, Graphics.FONT_XTINY,
-            "HOURLY", Graphics.TEXT_JUSTIFY_LEFT);
-        dc.drawText(SCREEN_W - MARGIN, 12, Graphics.FONT_XTINY,
-            "[" + _windowHours.toString() + "h]", Graphics.TEXT_JUSTIFY_RIGHT);
+            "LAST", Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(SUB_CX, SUB_CY-8, Graphics.FONT_XTINY,
+            "[" + _windowHours.toString() + "h]", Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     private function _drawGrid(dc as Graphics.Dc) as Void {
@@ -113,7 +118,7 @@ class HourlyChartView extends WatchUi.View {
         for (var i = 0; i < percents.size(); i++) {
             var y = _batteryToY(percents[i]);
             var x = gridX;
-            while (x < CHART_X + CHART_W) {
+            while (x <  SCREEN_W) {
                 dc.drawPoint(x, y);
                 dc.drawPoint(x + 1, y);
                 x += 4;

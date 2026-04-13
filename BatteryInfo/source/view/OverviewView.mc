@@ -78,19 +78,18 @@ class OverviewView extends WatchUi.View {
             dc.drawText(SUB_CX, SUB_CY - 12, Graphics.FONT_SMALL,
                 chargeLabel, Graphics.TEXT_JUSTIFY_CENTER);
 
-                        dc.drawText(SUB_CX, SUB_CY-8, Graphics.FONT_SMALL,
+            dc.drawText(SUB_CX, SUB_CY-8, Graphics.FONT_SMALL,
             level.toString() + "%", Graphics.TEXT_JUSTIFY_CENTER);
 
 
             // ── Main display: percentage starts below the subscreen region ───
             numFont = Graphics.FONT_TINY;
-            numY    = 42;
         } else {
             // ── Full screen: just the percentage, larger font ────────────────
             numFont = Graphics.FONT_TINY;
 
-                    // ── Battery percentage ───────────────────────────────────────────────
-        dc.drawText(SUB_CX, SUB_CY-8, numFont,
+            // ── Battery percentage ───────────────────────────────────────────────
+            dc.drawText(SUB_CX, SUB_CY-8, numFont,
             level.toString() + "%", Graphics.TEXT_JUSTIFY_CENTER);
 
         }
@@ -111,7 +110,7 @@ class OverviewView extends WatchUi.View {
 
         // ── Estimates ────────────────────────────────────────────────────────
         _drawEstimates(dc, level, charging, divY + 6);
-    }
+    } 
 
     private function _drawEstimates(dc as Graphics.Dc, level as Number,
                                     charging as Boolean, startY as Number) as Void {
@@ -134,13 +133,13 @@ class OverviewView extends WatchUi.View {
             y += step;
         }
 
-        // Garmin's built-in estimate
-        var garminDays = _stats.batteryInDays;
-        if (garminDays != null) {
-            dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-                "Garmin: " + garminDays.format("%.1f") + "d",
-                Graphics.TEXT_JUSTIFY_LEFT);
-        }
+        // // Garmin's built-in estimate
+        // var garminDays = _stats.batteryInDays;
+        // if (garminDays != null) {
+        //     dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
+        //         "Garmin: " + garminDays.format("%.1f") + "d",
+        //         Graphics.TEXT_JUSTIFY_LEFT);
+        // }
     }
 
 }
