@@ -1,0 +1,21 @@
+# Monkey C / Garmin Connect IQ build artifacts
+bin/
+gen/
+mir/
+internal-mir/
+*.prg
+*.prg.debug.xml
+
+# Developer key
+developer_key
+developer_key.der
+
+# IDE settings
+.project
+.settings/
+.externalToolBuilders/
+.vscode/
+
+# OS files
+Thumbs.db
+.DS_Store
