@@ -40,6 +40,12 @@ class BatteryInfoApp extends Application.AppBase {
         return [ _pages[0] as Views, _delegate ];
     }
 
+    (:glance)
+    function getGlanceView() {
+        var model = new BatteryModel();
+        return [new GlanceView(model)];
+    }
+
     function getServiceDelegate() as Array {
         return [new BatteryInfoBackground()] as Array;
     }

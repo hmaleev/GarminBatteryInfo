@@ -1,26 +1,21 @@
+<?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-
-  <iq:application
-    entry="BatteryInfoApp"
-    id="1E21DC25-6DC6-41CA-BD12-844D5291B172"
-    launcherIcon="@Drawables.LauncherIcon"
-    minApiLevel="3.3.0"
-    name="@Strings.AppName"
-    type="watch-app"
-    version="1.0.0">
-
+  <iq:application entry="BatteryInfoApp" id="1E21DC25-6DC6-41CA-BD12-844D5291B172"
+   launcherIcon="@Drawables.LauncherIcon"
+    minApiLevel="3.2.0"
+     name="@Strings.AppName" 
+     type="watch-app" 
+     version="1.0.0"
+     minSdkVersion="3.2.0">
     <iq:products>
       <iq:product id="instinct3solar45mm"/>
     </iq:products>
-
     <iq:permissions>
       <iq:uses-permission id="Background"/>
     </iq:permissions>
-
     <iq:languages>
       <iq:language>eng</iq:language>
     </iq:languages>
-
+    <iq:barrels/>
   </iq:application>
-
 </iq:manifest>

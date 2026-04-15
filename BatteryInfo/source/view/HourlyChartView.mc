@@ -48,45 +48,45 @@ class HourlyChartView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
 
         // --- MOCK DATA: remove this block and uncomment the real call below ---
-        var now = Time.now().value() as Number;
-        var allMock = [
-            { "t" => now - 86400, "b" => 100, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 82800, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 79200, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 75600, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 72000, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 68400, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 64800, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 61200, "b" => 89, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 57600, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 54000, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 50400, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 46800, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 43200, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 39600, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 36000, "b" => 86, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 32400, "b" => 86, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 28800, "b" => 85, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 25200, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 21600, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 18000, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 14400, "b" => 83, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 10800, "b" => 83, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 7200,  "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 3600,  "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now,         "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        ] as Array;
+        // var now = Time.now().value() as Number;
+        // var allMock = [
+        //     { "t" => now - 86400, "b" => 100, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 82800, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 79200, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 75600, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 72000, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 68400, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 64800, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 61200, "b" => 89, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 57600, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 54000, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 50400, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 46800, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 43200, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 39600, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 36000, "b" => 86, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 32400, "b" => 86, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 28800, "b" => 85, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 25200, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 21600, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 18000, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 14400, "b" => 83, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 10800, "b" => 83, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 7200,  "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now - 3600,  "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        //     { "t" => now,         "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        // ] as Array;
 
-        var cutoff = now - (_windowHours * 3600);
-        var slice = [] as Array;
-        for (var i = 0; i < allMock.size(); i++) {
-            if ((allMock[i]["t"] as Number) > cutoff) {
-                slice.add(allMock[i]);
-            }
+        // var cutoff = now - (_windowHours * 3600);
+        // var slice = [] as Array;
+        // for (var i = 0; i < allMock.size(); i++) {
+        //     if ((allMock[i]["t"] as Number) > cutoff) {
+        //         slice.add(allMock[i]);
+        //     }
 
-        }
+        // }
         // --- END MOCK DATA ---
-        // var slice = _model.getHourlySlice(_windowHours);
+        var slice = _model.getHourlySlice(_windowHours);
 
         _drawHeader(dc);
 
