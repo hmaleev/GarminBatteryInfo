@@ -10,16 +10,8 @@ import Toybox.WatchUi;
 //
 class HourlyChartView extends WatchUi.View {
 
-    private const SCREEN_W = 176;
-    private const MARGIN   = 30;
-    // Chart boundaries — kept away from bezel corners and footer
-    private const CHART_X  = 35;   // room for Y-axis labels on the left
-    private const CHART_Y  = 75;   // below header row
-    private const CHART_W  = 125;
-    private const CHART_H  = 75;   // compact chart; footer starts below
-
-    private const SUB_CX = 144;
-    private const SUB_CY = 31;
+    private const MARGIN  = 30;
+    private const CHART_Y = 75;   // below header row
 
 
     private var _model       as BatteryModel;
@@ -91,7 +83,7 @@ class HourlyChartView extends WatchUi.View {
         _drawHeader(dc);
 
         if (slice.size() < 2) {
-            dc.drawText(SCREEN_W / 2, 88, Graphics.FONT_SMALL,
+            dc.drawText(Constants.SCREEN_W / 2, 88, Graphics.FONT_SMALL,
                 "No data yet", Graphics.TEXT_JUSTIFY_CENTER);
         } else {
             _drawGrid(dc);
@@ -100,42 +92,26 @@ class HourlyChartView extends WatchUi.View {
         }
 
         _drawFooter(dc, slice);
-        _drawPageIndicator(dc, 3);
-    }
-
-    private function _drawPageIndicator(dc as Graphics.Dc, currentPage as Number) as Void {
-        var DOT_X   = 5;
-        var DOT_Y0  = 67;
-        var SPACING = 14;
-        var PAGES   = 4;
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        for (var i = 1; i <= PAGES; i++) {
-            var y = DOT_Y0 + (i - 1) * SPACING;
-            if (i == currentPage) {
-                dc.fillCircle(DOT_X, y, 3);
-            } else {
-                dc.fillCircle(DOT_X, y, 1);
-            }
-        }
+        ViewUtils.drawPageIndicator(dc, 3);
     }
 
     private function _drawHeader(dc as Graphics.Dc) as Void {
         // Y=12: far enough from the top-corner bezel cutoff
         dc.drawText(MARGIN, 12, Graphics.FONT_XTINY,
             "LAST", Graphics.TEXT_JUSTIFY_LEFT);
-        dc.drawText(SUB_CX, SUB_CY-8, Graphics.FONT_XTINY,
+        dc.drawText(Constants.SUB_CX, Constants.SUB_CY-8, Graphics.FONT_XTINY,
             "[" + _windowHours.toString() + "h]", Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     private function _drawGrid(dc as Graphics.Dc) as Void {
         // Dashed horizontal lines at 25 %, 50 %, 75 %
         // var labelW = dc.getTextWidthInPixels("75", Graphics.FONT_XTINY);
-        var gridX  = CHART_X + 10;
+        var gridX  = Constants.CHART_X + 10;
         var percents = [0, 25, 50, 75, 100] as Array;
         for (var i = 0; i < percents.size(); i++) {
             var y = _batteryToY(percents[i]);
             var x = gridX;
-            while (x <  SCREEN_W) {
+            while (x <  Constants.SCREEN_W) {
                 dc.drawPoint(x, y);
                 dc.drawPoint(x + 1, y);
                 x += 4;
@@ -147,22 +123,22 @@ class HourlyChartView extends WatchUi.View {
         // Only label the three grid lines (25/50/75) — omitting 0 and 100
         // prevents overlap with the chart top edge, chart bottom edge, and footer.
         var fontH = dc.getFontHeight(Graphics.FONT_XTINY) / 2;
-          dc.drawText(CHART_X+3, _batteryToY(100) - fontH, Graphics.FONT_XTINY,
+          dc.drawText(Constants.CHART_X+3, _batteryToY(100) - fontH, Graphics.FONT_XTINY,
             "100", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(CHART_X+3, _batteryToY(75) - fontH, Graphics.FONT_XTINY,
+        dc.drawText(Constants.CHART_X+3, _batteryToY(75) - fontH, Graphics.FONT_XTINY,
             "75", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(CHART_X+3, _batteryToY(50) - fontH, Graphics.FONT_XTINY,
+        dc.drawText(Constants.CHART_X+3, _batteryToY(50) - fontH, Graphics.FONT_XTINY,
             "50", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(CHART_X+3, _batteryToY(25) - fontH, Graphics.FONT_XTINY,
+        dc.drawText(Constants.CHART_X+3, _batteryToY(25) - fontH, Graphics.FONT_XTINY,
             "25", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(CHART_X+3, _batteryToY(0) - fontH, Graphics.FONT_XTINY,
+        dc.drawText(Constants.CHART_X+3, _batteryToY(0) - fontH, Graphics.FONT_XTINY,
             "0", Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     private function _drawChart(dc as Graphics.Dc, slice as Array) as Void {
         var count = slice.size();
-        var chartStartX = CHART_X + 8;
-        var chartW = CHART_W ;
+        var chartStartX = Constants.CHART_X + 8;
+        var chartW = Constants.CHART_W ;
         var xStep = (count > 1) ? chartW.toFloat() / (count - 1) : 0.0f;
 
         var prevX = -1; 
@@ -202,7 +178,7 @@ class HourlyChartView extends WatchUi.View {
     }
 
     private function _batteryToY(pct as Number) as Number {
-        return CHART_Y + CHART_H - ((pct * CHART_H) / 100).toNumber();
+        return CHART_Y + Constants.CHART_H - ((pct * Constants.CHART_H) / 100).toNumber();
     }
 
 }

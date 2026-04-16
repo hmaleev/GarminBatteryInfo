@@ -27,15 +27,9 @@ import Toybox.WatchUi;
 //
 class OverviewView extends WatchUi.View {
 
-    private const SCREEN_W = 176;
-    private const MARGIN   = 16;
-    private const BAR_W    = 144;
-    private const BAR_H    = 12;
-
-    // Secondary circular display on Instinct 3 Solar:
-    // canvas region x=113..175, y=0..62 (center x=144, y=31, r≈31)
-    private const SUB_CX = 144;
-    private const SUB_CY = 31;
+    private const MARGIN = 16;
+    private const BAR_W  = 144;
+    private const BAR_H  = 12;
 
     private var _model   as BatteryModel;
     private var _reading as Dictionary;
@@ -75,10 +69,10 @@ class OverviewView extends WatchUi.View {
             // Drawn in the top-right circular subscreen region (center 144,31).
             var chargeLabel = (chargeType == CHARGE_USB) ? "USB" : "SOL";
             
-            dc.drawText(SUB_CX, SUB_CY - 12, Graphics.FONT_SMALL,
+            dc.drawText(Constants.SUB_CX, Constants.SUB_CY - 12, Graphics.FONT_SMALL,
                 chargeLabel, Graphics.TEXT_JUSTIFY_CENTER);
 
-            dc.drawText(SUB_CX, SUB_CY-8, Graphics.FONT_SMALL,
+            dc.drawText(Constants.SUB_CX, Constants.SUB_CY-8, Graphics.FONT_SMALL,
             level.toString() + "%", Graphics.TEXT_JUSTIFY_CENTER);
 
 
@@ -89,7 +83,7 @@ class OverviewView extends WatchUi.View {
             numFont = Graphics.FONT_TINY;
 
             // ── Battery percentage ───────────────────────────────────────────────
-            dc.drawText(SUB_CX, SUB_CY-8, numFont,
+            dc.drawText(Constants.SUB_CX, Constants.SUB_CY-8, numFont,
             level.toString() + "%", Graphics.TEXT_JUSTIFY_CENTER);
 
         }
@@ -97,7 +91,7 @@ class OverviewView extends WatchUi.View {
 
         // ── Battery bar ──────────────────────────────────────────────────────
         var barY = numY + dc.getFontHeight(numFont) + 32;
-        var barX = (SCREEN_W - BAR_W) / 2;
+        var barX = (Constants.SCREEN_W - BAR_W) / 2;
         dc.drawRectangle(barX, barY, BAR_W, BAR_H);
         var fillW = ((level * (BAR_W - 2)) / 100).toNumber();
         if (fillW > 0) {
@@ -110,23 +104,7 @@ class OverviewView extends WatchUi.View {
         // ── Estimates ────────────────────────────────────────────────────────
         _drawEstimates(dc, level, charging, divY);
 
-        _drawPageIndicator(dc, 1);
-    }
-
-    private function _drawPageIndicator(dc as Graphics.Dc, currentPage as Number) as Void {
-        var DOT_X   = 5;
-        var DOT_Y0  = 67;
-        var SPACING = 14;
-        var PAGES   = 4;
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        for (var i = 1; i <= PAGES; i++) {
-            var y = DOT_Y0 + (i - 1) * SPACING;
-            if (i == currentPage) {
-                dc.fillCircle(DOT_X, y, 3);
-            } else {
-                dc.fillCircle(DOT_X, y, 1);
-            }
-        }
+        ViewUtils.drawPageIndicator(dc, 1);
     }
 
     private function _drawEstimates(dc as Graphics.Dc, level as Number,
