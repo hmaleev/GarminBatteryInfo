@@ -11,11 +11,11 @@ import Toybox.WatchUi;
 class HourlyChartView extends WatchUi.View {
 
     private const SCREEN_W = 176;
-    private const MARGIN   = 16;
+    private const MARGIN   = 30;
     // Chart boundaries — kept away from bezel corners and footer
-    private const CHART_X  = 22;   // room for Y-axis labels on the left
+    private const CHART_X  = 35;   // room for Y-axis labels on the left
     private const CHART_Y  = 75;   // below header row
-    private const CHART_W  = 140;
+    private const CHART_W  = 125;
     private const CHART_H  = 75;   // compact chart; footer starts below
 
     private const SUB_CX = 144;
@@ -48,45 +48,45 @@ class HourlyChartView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
 
         // --- MOCK DATA: remove this block and uncomment the real call below ---
-        // var now = Time.now().value() as Number;
-        // var allMock = [
-        //     { "t" => now - 86400, "b" => 100, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 82800, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 79200, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 75600, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 72000, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 68400, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 64800, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 61200, "b" => 89, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 57600, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 54000, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 50400, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 46800, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 43200, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 39600, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 36000, "b" => 86, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 32400, "b" => 86, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 28800, "b" => 85, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 25200, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 21600, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 18000, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 14400, "b" => 83, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 10800, "b" => 83, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 7200,  "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 3600,  "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now,         "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        // ] as Array;
+        var now = Time.now().value() as Number;
+        var allMock = [
+            { "t" => now - 86400, "b" => 100, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 82800, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 79200, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 75600, "b" => 92, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 72000, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 68400, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 64800, "b" => 91, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 61200, "b" => 89, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 57600, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 54000, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 50400, "b" => 88, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 46800, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 43200, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 39600, "b" => 87, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 36000, "b" => 86, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 32400, "b" => 86, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 28800, "b" => 85, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 25200, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 21600, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 18000, "b" => 84, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 14400, "b" => 83, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 10800, "b" => 83, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 7200,  "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 3600,  "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now,         "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
+        ] as Array;
 
-        // var cutoff = now - (_windowHours * 3600);
-        // var slice = [] as Array;
-        // for (var i = 0; i < allMock.size(); i++) {
-        //     if ((allMock[i]["t"] as Number) > cutoff) {
-        //         slice.add(allMock[i]);
-        //     }
+        var cutoff = now - (_windowHours * 3600);
+        var slice = [] as Array;
+        for (var i = 0; i < allMock.size(); i++) {
+            if ((allMock[i]["t"] as Number) > cutoff) {
+                slice.add(allMock[i]);
+            }
 
-        // }
+        }
         // --- END MOCK DATA ---
-        var slice = _model.getHourlySlice(_windowHours);
+        // var slice = _model.getHourlySlice(_windowHours);
 
         _drawHeader(dc);
 
@@ -100,6 +100,23 @@ class HourlyChartView extends WatchUi.View {
         }
 
         _drawFooter(dc, slice);
+        _drawPageIndicator(dc, 3);
+    }
+
+    private function _drawPageIndicator(dc as Graphics.Dc, currentPage as Number) as Void {
+        var DOT_X   = 5;
+        var DOT_Y0  = 67;
+        var SPACING = 14;
+        var PAGES   = 4;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        for (var i = 1; i <= PAGES; i++) {
+            var y = DOT_Y0 + (i - 1) * SPACING;
+            if (i == currentPage) {
+                dc.fillCircle(DOT_X, y, 3);
+            } else {
+                dc.fillCircle(DOT_X, y, 1);
+            }
+        }
     }
 
     private function _drawHeader(dc as Graphics.Dc) as Void {

@@ -106,11 +106,28 @@ class OverviewView extends WatchUi.View {
 
         // ── Divider ──────────────────────────────────────────────────────────
         var divY = barY + BAR_H + 8;
-        dc.drawLine(MARGIN, divY, SCREEN_W - MARGIN, divY);
 
         // ── Estimates ────────────────────────────────────────────────────────
-        _drawEstimates(dc, level, charging, divY + 6);
-    } 
+        _drawEstimates(dc, level, charging, divY);
+
+        _drawPageIndicator(dc, 1);
+    }
+
+    private function _drawPageIndicator(dc as Graphics.Dc, currentPage as Number) as Void {
+        var DOT_X   = 5;
+        var DOT_Y0  = 67;
+        var SPACING = 14;
+        var PAGES   = 4;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        for (var i = 1; i <= PAGES; i++) {
+            var y = DOT_Y0 + (i - 1) * SPACING;
+            if (i == currentPage) {
+                dc.fillCircle(DOT_X, y, 3);
+            } else {
+                dc.fillCircle(DOT_X, y, 1);
+            }
+        }
+    }
 
     private function _drawEstimates(dc as Graphics.Dc, level as Number,
                                     charging as Boolean, startY as Number) as Void {
@@ -128,18 +145,28 @@ class OverviewView extends WatchUi.View {
         if ((_reading["c"] as Number) == CHARGE_SOLAR) {
             var solar = _reading["s"] as Number;
             dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-                "Solar: " + solar.toString() + "%",
+                 "SOL: +" + solar.toString() + "%",
                 Graphics.TEXT_JUSTIFY_LEFT);
             y += step;
         }
 
-        // // Garmin's built-in estimate
-        // var garminDays = _stats.batteryInDays;
-        // if (garminDays != null) {
-        //     dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-        //         "Garmin: " + garminDays.format("%.1f") + "d",
-        //         Graphics.TEXT_JUSTIFY_LEFT);
-        // }
+        // 7-day charge gains — only shown when at least one source has data
+        var gains = _model.getChargeGains(7);
+        var usbGain = gains["usb"] as Number;
+        var solGain = gains["sol"] as Number;
+        // var usbGain = 42; // MOCK
+        // var solGain = 87; // MOCK
+        if (solGain > 0) {
+            dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
+                "7d SOL: +" + solGain.toString() + "%",
+                Graphics.TEXT_JUSTIFY_LEFT);
+            y += step;
+        }
+        if (usbGain > 0) {
+            dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
+                "7d USB: +" + usbGain.toString() + "%",
+                Graphics.TEXT_JUSTIFY_LEFT);
+        }
     }
 
 }

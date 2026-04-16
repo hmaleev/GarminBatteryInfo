@@ -186,6 +186,23 @@ class BatteryModel {
         return Lang.format("$1$h $2$m", [h, m]);
     }
 
+    // Returns cumulative USB and solar charge gains over the last `days` days.
+    // Sums the "gu" (USB) and "gs" (solar) fields stored in daily readings.
+    // Returns { "usb" => Number, "sol" => Number } in battery % points.
+    function getChargeGains(days as Number) as Dictionary {
+        var slice = getDailySlice(days);
+        var usb = 0;
+        var sol = 0;
+        for (var i = 0; i < slice.size(); i++) {
+            var r = slice[i] as Dictionary;
+            var gu = r["gu"];
+            var gs = r["gs"];
+            if (gu != null) { usb += gu as Number; }
+            if (gs != null) { sol += gs as Number; }
+        }
+        return { "usb" => usb, "sol" => sol };
+    }
+
     // Formats a rate value as "+X.X%/h" / "-X.X%/h" / "---".
     static function formatRate(rate as Float or Null) as String {
         if (rate == null) {

@@ -36,6 +36,25 @@ class BatteryInfoBackground extends System.ServiceDelegate {
         var lastDy = meta["lastDy"] as Number;
 
         var reading = _buildReading(now);
+        var level      = reading["b"] as Number;
+        var chargeType = reading["c"] as Number;
+
+        // Accumulate charge gains since the last wake.
+        // Only count positive battery deltas (actual charging, not noise).
+        var lastB = Application.Storage.getValue("lastB") as Number?;
+        if (lastB != null) {
+            var delta = level - lastB;
+            if (delta > 0) {
+                if (chargeType == CHARGE_USB) {
+                    var acc = Application.Storage.getValue("accUsb") as Number?;
+                    Application.Storage.setValue("accUsb", (acc != null ? acc : 0) + delta);
+                } else if (chargeType == CHARGE_SOLAR) {
+                    var acc = Application.Storage.getValue("accSol") as Number?;
+                    Application.Storage.setValue("accSol", (acc != null ? acc : 0) + delta);
+                }
+            }
+        }
+        Application.Storage.setValue("lastB", level);
 
         if (now - lastHr >= BG_HOURLY_INTERVAL) {
             var hrRaw = Application.Storage.getValue("hr") as Array?;
@@ -49,6 +68,14 @@ class BatteryInfoBackground extends System.ServiceDelegate {
         }
 
         if (now - lastDy >= BG_DAILY_INTERVAL) {
+            // Flush accumulated charge gains into the daily record, then reset.
+            var accUsb = Application.Storage.getValue("accUsb") as Number?;
+            var accSol = Application.Storage.getValue("accSol") as Number?;
+            reading["gu"] = (accUsb != null) ? accUsb : 0;
+            reading["gs"] = (accSol != null) ? accSol : 0;
+            Application.Storage.setValue("accUsb", 0);
+            Application.Storage.setValue("accSol", 0);
+
             var dyRaw = Application.Storage.getValue("dy") as Array?;
             var dy = (dyRaw != null) ? dyRaw : [] as Array;
             dy.add(reading);

@@ -14,11 +14,11 @@ const DAY_NAMES = [ "M", "T", "W", "T", "F", "S", "S"] as Array;
 class DailyChartView extends WatchUi.View {
 
     private const SCREEN_W = 176;
-    private const MARGIN   = 16;
+    private const MARGIN   = 30;
     // Chart boundaries — leave room for header, day labels, and footer
-    private const CHART_X  = 22;
+    private const CHART_X  = 35;
     private const CHART_Y  = 70;
-    private const CHART_W  = 140;
+    private const CHART_W  = 125;
     private const CHART_H  = 75;   // bottom at Y=122; day labels at Y=126; footer at Y=144
     private const LABEL_Y  = 126;  // day-name row
 
@@ -52,26 +52,26 @@ class DailyChartView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
 
         // --- MOCK DATA: remove this block and uncomment the real call below ---
-        // var now = Time.now().value() as Number;
-        // var allMock = [
-        //     { "t" => now - 604800, "b" => 95, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 518400, "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 432000, "b" => 68, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 345600, "b" => 55, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 259200, "b" => 40, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now - 172800, "b" => 72, "c" => CHARGE_USB,         "s" => 0 },
-        //     { "t" => now - 86400,  "b" => 60, "c" => CHARGE_DISCHARGING, "s" => 0 },
-        //     { "t" => now,          "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 }
-        // ] as Array;
-        // var cutoff = now - (_windowDays * 86400);
-        // var slice = [] as Array;
-        // for (var i = 0; i < allMock.size(); i++) {
-        //     if ((allMock[i]["t"] as Number) > cutoff) {
-        //         slice.add(allMock[i]);
-        //     }
-        // }
+        var now = Time.now().value() as Number;
+        var allMock = [
+            { "t" => now - 604800, "b" => 95, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 518400, "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 432000, "b" => 68, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 345600, "b" => 55, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 259200, "b" => 40, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now - 172800, "b" => 72, "c" => CHARGE_USB,         "s" => 0 },
+            { "t" => now - 86400,  "b" => 60, "c" => CHARGE_DISCHARGING, "s" => 0 },
+            { "t" => now,          "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 }
+        ] as Array;
+        var cutoff = now - (_windowDays * 86400);
+        var slice = [] as Array;
+        for (var i = 0; i < allMock.size(); i++) {
+            if ((allMock[i]["t"] as Number) > cutoff) {
+                slice.add(allMock[i]);
+            }
+        }
         // --- END MOCK DATA ---
-        var slice = _model.getDailySlice(_windowDays);
+        // var slice = _model.getDailySlice(_windowDays);
 
         _drawHeader(dc);
 
@@ -85,6 +85,23 @@ class DailyChartView extends WatchUi.View {
         }
 
         _drawFooter(dc, slice);
+        _drawPageIndicator(dc, 4);
+    }
+
+    private function _drawPageIndicator(dc as Graphics.Dc, currentPage as Number) as Void {
+        var DOT_X   = 5;
+        var DOT_Y0  = 67;
+        var SPACING = 14;
+        var PAGES   = 4;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        for (var i = 1; i <= PAGES; i++) {
+            var y = DOT_Y0 + (i - 1) * SPACING;
+            if (i == currentPage) {
+                dc.fillCircle(DOT_X, y, 3);
+            } else {
+                dc.fillCircle(DOT_X, y, 1);
+            }
+        }
     }
 
     private function _drawHeader(dc as Graphics.Dc) as Void {

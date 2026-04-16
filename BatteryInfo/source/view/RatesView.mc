@@ -48,6 +48,24 @@ class RatesView extends WatchUi.View {
             dc.drawText(SCREEN_W - MARGIN, y, Graphics.FONT_SMALL,
                 BatteryModel.formatRate(rate), Graphics.TEXT_JUSTIFY_RIGHT);
         }
+
+        _drawPageIndicator(dc, 2);
+    }
+
+    private function _drawPageIndicator(dc as Graphics.Dc, currentPage as Number) as Void {
+        var DOT_X   = 5;
+        var DOT_Y0  = 67;
+        var SPACING = 14;
+        var PAGES   = 4;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        for (var i = 1; i <= PAGES; i++) {
+            var y = DOT_Y0 + (i - 1) * SPACING;
+            if (i == currentPage) {
+                dc.fillCircle(DOT_X, y, 3);
+            } else {
+                dc.fillCircle(DOT_X, y, 1);
+            }
+        }
     }
 
 }
