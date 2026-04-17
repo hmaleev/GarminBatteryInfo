@@ -4,6 +4,7 @@ import Toybox.Lang;
 import Toybox.Time;
 import Toybox.WatchUi;
 
+(:glance)
 class BatteryInfoApp extends Application.AppBase {
 
     // Nullable because they are initialized in getInitialView(), not initialize().
@@ -15,6 +16,7 @@ class BatteryInfoApp extends Application.AppBase {
     // Total number of pages — update this when pages are added or removed.
     private const NUM_PAGES = 4;
 
+    (:glance)
     function initialize() {
         AppBase.initialize();
         _pageIndex = 0;

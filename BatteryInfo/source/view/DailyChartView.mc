@@ -4,7 +4,7 @@ import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
-const DAY_NAMES = [ "M", "T", "W", "T", "F", "S", "S"] as Array;
+const DAY_NAMES = [ "S", "M", "T", "W", "T", "F", "S"] as Array;
 
 //
 // DailyChartView — Page 4
@@ -63,7 +63,7 @@ class DailyChartView extends WatchUi.View {
             }
         }
         // --- END MOCK DATA ---
-        // var slice = _model.getDailySlice(_windowDays);
+       // var slice = _model.getDailySlice(_windowDays);
 
         _drawHeader(dc);
 
@@ -127,17 +127,19 @@ class DailyChartView extends WatchUi.View {
         if (offsetX < 0) { offsetX = 0; }
         var startX    = Constants.CHART_X + offsetX;
 
-        // Build a lookup: for each day slot (0 = oldest, slots-1 = today),
-        // check if we have data for that day.
         var now = Time.now().value() as Number;
-        for (var slot = 0; slot < slots; slot++) {
-            var barX = startX + slot * (barW + gap);
-            // Day boundary for this slot (days ago from now)
-            var daysAgo = slots - 1 - slot;
-            var slotStart = now - ((daysAgo + 1) * 86400);
-            var slotEnd   = now - (daysAgo * 86400);
 
-            // Find a reading that falls in this slot
+        // All slots align to local-midnight calendar days ending with today:
+        // rightmost = today, leftmost = (slots-1) days ago at 00:00.
+        var info = Gregorian.info(new Time.Moment(now), Time.FORMAT_SHORT);
+        var midnightToday = now - (info.hour * 3600 + info.min * 60 + info.sec);
+        var leftEdge = midnightToday - ((slots - 1) * 86400);
+
+        for (var slot = 0; slot < slots; slot++) {
+            var barX      = startX + slot * (barW + gap);
+            var slotStart = leftEdge + slot * 86400;
+            var slotEnd   = slotStart + 86400;
+
             var found = false;
             for (var j = 0; j < slice.size(); j++) {
                 var t = slice[j]["t"] as Number;
@@ -153,10 +155,9 @@ class DailyChartView extends WatchUi.View {
                     break;
                 }
             }
-
             // Draw day label even if no data, based on the slot's date
             if (!found) {
-                var slotMid = now - (daysAgo * 86400) - 43200;
+                var slotMid = slotStart + 43200;
                 _drawDayLabel(dc, slotMid, barX + barW / 2);
             }
         }
@@ -166,7 +167,7 @@ class DailyChartView extends WatchUi.View {
         var moment = new Time.Moment(timestamp);
         var info   = Gregorian.info(moment, Time.FORMAT_SHORT);
         var dow    = info.day_of_week;
-        var name   = (dow >= 1 && dow <= 7) ? DAY_NAMES[dow - 1] : "?";
+        var name   = (dow >= 1 && dow <= 7) ? DAY_NAMES[dow-1] : "?";
         dc.drawText(centerX, LABEL_Y + 20, Graphics.FONT_XTINY, name,
             Graphics.TEXT_JUSTIFY_CENTER);
     }
