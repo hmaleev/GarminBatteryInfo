@@ -38,36 +38,29 @@ class GlanceView extends WatchUi.GlanceView {
         var charging   = chargeType != CHARGE_DISCHARGING;
 
         // Row 1: header label + charge type
-        dc.drawText(MARGIN, 4, Graphics.FONT_XTINY,
-            "BATTERY", Graphics.TEXT_JUSTIFY_LEFT);
-        if (charging) {
-            var chargeLabel = (chargeType == CHARGE_USB) ? "USB" : "SOL";
-            dc.drawText(SCREEN_W - MARGIN, 4, Graphics.FONT_XTINY,
-                chargeLabel, Graphics.TEXT_JUSTIFY_RIGHT);
-        }
+        dc.drawText(MARGIN, 0, Graphics.FONT_XTINY,
+            "BATTERY INFO", Graphics.TEXT_JUSTIFY_LEFT);
+    
 
         // Row 2: battery % (large, left) + estimate (right)
-        dc.drawText(MARGIN, 20, Graphics.FONT_LARGE,
+        dc.drawText(MARGIN, 26, Graphics.FONT_XTINY,
             level.toString() + "%", Graphics.TEXT_JUSTIFY_LEFT);
         var bestRate = _model.getBestRate();
         var remHours = _model.estimateRemainingHours(level, bestRate);
-        var remStr   = BatteryModel.formatRemaining(remHours, charging);
-        dc.drawText(SCREEN_W - MARGIN, 26, Graphics.FONT_SMALL,
+        var remStr   = formatRemainingDH(remHours, charging);
+        dc.drawText(SCREEN_W - MARGIN-5, 26, Graphics.FONT_XTINY,
             remStr, Graphics.TEXT_JUSTIFY_RIGHT);
 
-        // Row 3: battery bar
-        var barX = (SCREEN_W - BAR_W) / 2;
-        dc.drawRectangle(barX, 52, BAR_W, BAR_H);
-        var fillW = ((level * (BAR_W - 2)) / 100).toNumber();
-        if (fillW > 0) {
-            dc.fillRectangle(barX + 1, 53, fillW, BAR_H - 2);
-        }
+        
+    }
 
-        // Row 4: discharge rate (omitted when charging or rate unknown)
-        if (!charging && bestRate != null) {
-            dc.drawText(MARGIN, 64, Graphics.FONT_XTINY,
-                BatteryModel.formatRate(bestRate), Graphics.TEXT_JUSTIFY_LEFT);
-        }
+    // Always-"Xd Yh" formatter. Charging → "CHG", unknown → "---".
+    private function formatRemainingDH(hours as Float or Null, charging as Boolean) as String {
+        if (charging) { return "CHG"; }
+        if (hours == null) { return "---"; }
+        var d = (hours / 24.0f).toNumber();
+        var h = (hours - d * 24).toNumber();
+        return Lang.format("$1$d $2$h", [d, h]);
     }
 
 }
