@@ -119,21 +119,19 @@ class OverviewView extends WatchUi.View {
             Graphics.TEXT_JUSTIFY_LEFT);
         y += step;
 
-        // Solar intensity — only shown when actually charging via solar
-        if ((_reading["c"] as Number) == CHARGE_SOLAR) {
-            var solar = _reading["s"] as Number;
-            dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-                 "SOL: +" + solar.toString() + "%",
-                Graphics.TEXT_JUSTIFY_LEFT);
-            y += step;
-        }
+        // // Solar intensity — only shown when actually charging via solar
+        // if ((_reading["c"] as Number) == CHARGE_SOLAR) {
+        //     var solar = _reading["s"] as Number;
+        //     dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
+        //          "SOL: +" + solar.toString() + "%",
+        //         Graphics.TEXT_JUSTIFY_LEFT);
+        //     y += step;
+        // }
 
         // 7-day charge gains — only shown when at least one source has data
         var gains = _model.getChargeGains(7);
         var usbGain = gains["usb"] as Number;
         var solGain = gains["sol"] as Number;
-        // var usbGain = 42; // MOCK
-        // var solGain = 87; // MOCK
         if (solGain > 0) {
             dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
                 "7d SOL: +" + solGain.toString() + "%",

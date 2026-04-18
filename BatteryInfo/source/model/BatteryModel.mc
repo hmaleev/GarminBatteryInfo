@@ -1,7 +1,5 @@
-import Toybox.Application;
 import Toybox.Lang;
 import Toybox.System;
-import Toybox.Time;
 
 // Charging type constants (module-level, visible across all source files)
 const CHARGE_DISCHARGING = 0;
@@ -16,21 +14,21 @@ const MAX_DAILY_READINGS  = 8;    // covers 7 d + 1
 const MIN_RATE_HOURS = 0.1f;      // 6 minutes
 
 //
-// BatteryModel — owns all data access, storage I/O, and calculations.
-// Views receive a reference to this object and call its query methods;
-// they never read Storage directly.
+// BatteryModel — views' single point of access for battery data.
+// Owns the high-level query API (slices, rates, gains) and pure calculation
+// helpers. Raw Storage I/O and System/Time access live in BatteryDao, which
+// this class holds and delegates to.
 //
 class BatteryModel {
 
+    private var _dao        as BatteryDao;
     private var _hourlyData as Array;
     private var _dailyData  as Array;
 
     function initialize() {
-        var hr = Application.Storage.getValue("hr");
-        _hourlyData = (hr != null) ? hr : [] as Array;
-
-        var dy = Application.Storage.getValue("dy");
-        _dailyData = (dy != null) ? dy : [] as Array;
+        _dao        = new BatteryDao();
+        _hourlyData = _dao.getHourlyReadings();
+        _dailyData  = _dao.getDailyReadings();
     }
 
     // -------------------------------------------------------------------------
@@ -40,59 +38,13 @@ class BatteryModel {
     // Returns a fresh reading Dict from the live system stats.
     // Keys: "t" (Long), "b" (Number), "c" (Number), "s" (Number)
     function getCurrentReading() as Dictionary {
-        var stats  = System.getSystemStats();
-        var now    = Time.now().value() as Number;
-        var level  = stats.battery.toNumber();
-        var charge = CHARGE_DISCHARGING;
-        var solar  = 0;
-
-        if (stats.charging) {
-            var intensity = stats.solarIntensity;
-            if (intensity != null && intensity > 0) {
-                charge = CHARGE_SOLAR;
-                solar  = intensity.toNumber();
-            } else {
-                charge = CHARGE_USB;
-            }
-        }
-
-        return {
-            "t" => now,
-            "b" => level,
-            "c" => charge,
-            "s" => solar
-        };
+        return _dao.getCurrentReading();
     }
 
     // Returns System.Stats directly for fields not stored per-reading
     // (batteryInDays, solarIntensity as live Float).
     function getSystemStats() as System.Stats {
-        return System.getSystemStats();
-    }
-
-    // -------------------------------------------------------------------------
-    // Storage write
-    // -------------------------------------------------------------------------
-
-    function addHourlyReading(reading as Dictionary) as Void {
-        _hourlyData.add(reading);
-        while (_hourlyData.size() > MAX_HOURLY_READINGS) {
-            _hourlyData = _hourlyData.slice(1, null);
-        }
-        Application.Storage.setValue("hr", _hourlyData);
-    }
-
-    function addDailyReading(reading as Dictionary) as Void {
-        _dailyData.add(reading);
-        while (_dailyData.size() > MAX_DAILY_READINGS) {
-            _dailyData = _dailyData.slice(1, null);
-        }
-        Application.Storage.setValue("dy", _dailyData);
-    }
-
-    function save() as Void {
-        Application.Storage.setValue("hr", _hourlyData);
-        Application.Storage.setValue("dy", _dailyData);
+        return _dao.getSystemStats();
     }
 
     // -------------------------------------------------------------------------
@@ -101,8 +53,7 @@ class BatteryModel {
 
     // Returns readings from the last `hours` hours, oldest first.
     function getHourlySlice(hours as Number) as Array {
-        var now    = Time.now().value() as Number;
-        var cutoff = now - (hours * 3600);
+        var cutoff = _dao.now() - (hours * 3600);
         var result = [] as Array;
         for (var i = 0; i < _hourlyData.size(); i++) {
             var r = _hourlyData[i] as Dictionary;
@@ -115,8 +66,7 @@ class BatteryModel {
 
     // Returns readings from the last `days` days, oldest first.
     function getDailySlice(days as Number) as Array {
-        var now    = Time.now().value() as Number;
-        var cutoff = now - (days * 86400);
+        var cutoff = _dao.now() - (days * 86400);
         var result = [] as Array;
         for (var i = 0; i < _dailyData.size(); i++) {
             var r = _dailyData[i] as Dictionary;
@@ -154,6 +104,42 @@ class BatteryModel {
             return null;
         }
         return batteryPct.toFloat() / (-ratePerHour);
+    }
+
+    // Average discharge rate (%/h) over the given window.
+    // Returns the rate only when it's negative (net discharge); returns null
+    // for zero-or-positive rates so DSC rows render "---" during net charging.
+    function getAverageDischargeRate(hours as Number) as Float or Null {
+        var rate = calculateRate(getHourlySlice(hours));
+        if (rate == null || rate >= 0.0f) {
+            return null;
+        }
+        return rate;
+    }
+
+    // Battery % gained from a specific charge source over the last `hours` hours.
+    // Sums the per-hour accumulator field ("gu" for USB, "gs" for solar) across
+    // the hourly slice and adds the live partial-hour accumulator from the DAO.
+    // `source` must be CHARGE_USB or CHARGE_SOLAR.
+    function getSourceGain(hours as Number, source as Number) as Number {
+        var key;
+        if (source == CHARGE_USB) {
+            key = "gu";
+        } else if (source == CHARGE_SOLAR) {
+            key = "gs";
+        } else {
+            return 0;
+        }
+
+        var slice = getHourlySlice(hours);
+        var total = 0;
+        for (var i = 0; i < slice.size(); i++) {
+            var r = slice[i] as Dictionary;
+            var v = r[key];
+            if (v != null) { total += v as Number; }
+        }
+        total += _dao.getHourlyAccumulator(source);
+        return total;
     }
 
     // Picks the best available discharge rate for the life estimate (6h → 12h → 24h → 3h → 1h).
@@ -210,6 +196,15 @@ class BatteryModel {
         }
         var prefix = (rate >= 0.0f) ? "+" : "";
         return prefix + rate.format("%.1f") + "%/h";
+    }
+
+    // Formats a battery-percent gain as "+N%" / "---".
+    // Null or zero-or-negative values render as "---" (no gain to report).
+    static function formatPercent(value as Number or Null) as String {
+        if (value == null || value <= 0) {
+            return "---";
+        }
+        return "+" + value.format("%d") + "%";
     }
 
 }

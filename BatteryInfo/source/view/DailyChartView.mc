@@ -43,27 +43,7 @@ class DailyChartView extends WatchUi.View {
         dc.clear();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
 
-        // --- MOCK DATA: remove this block and uncomment the real call below ---
-        var now = Time.now().value() as Number;
-        var allMock = [
-            { "t" => now - 604800, "b" => 95, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 518400, "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 432000, "b" => 68, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 345600, "b" => 55, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 259200, "b" => 40, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now - 172800, "b" => 72, "c" => CHARGE_USB,         "s" => 0 },
-            { "t" => now - 86400,  "b" => 60, "c" => CHARGE_DISCHARGING, "s" => 0 },
-            { "t" => now,          "b" => 82, "c" => CHARGE_DISCHARGING, "s" => 0 }
-        ] as Array;
-        var cutoff = now - (_windowDays * 86400);
-        var slice = [] as Array;
-        for (var i = 0; i < allMock.size(); i++) {
-            if ((allMock[i]["t"] as Number) > cutoff) {
-                slice.add(allMock[i]);
-            }
-        }
-        // --- END MOCK DATA ---
-       // var slice = _model.getDailySlice(_windowDays);
+        var slice = _model.getDailySlice(_windowDays);
 
         _drawHeader(dc);
 
