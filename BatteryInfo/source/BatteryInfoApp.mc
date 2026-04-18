@@ -25,7 +25,7 @@ class BatteryInfoApp extends Application.AppBase {
     function onStart(state as Dictionary?) as Void {
         // Temporal events are one-shot; subsequent re-registrations happen
         // inside BatteryInfoBackground.onTemporalEvent().
-        Background.registerForTemporalEvent(new Time.Duration(15 * 60));
+        Background.registerForTemporalEvent(new Time.Duration(5 * 60));
     }
 
     // SDK template pattern: views are created here, not in initialize().
@@ -34,7 +34,7 @@ class BatteryInfoApp extends Application.AppBase {
         var model = new BatteryModel();
         _pages = [
             new OverviewView(model),    // Page 1: battery level + estimates
-            new RatesView(model),       // Page 2: 1h/3h/6h/12h/24h rates
+            new RatesView(model),       // Page 2: DSC/SOL/USB modes, 3/6/12/24h
             new HourlyChartView(model), // Page 3: hourly dot+line chart
             new DailyChartView(model)   // Page 4: daily bar chart
         ] as Array;
