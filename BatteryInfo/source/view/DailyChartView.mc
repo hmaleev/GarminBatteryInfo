@@ -31,7 +31,9 @@ class DailyChartView extends WatchUi.View {
         _windowDays = _windows[_windowIdx];
     }
 
-    function onShow() as Void {}
+    function onShow() as Void {
+        _model.refresh();
+    }
 
     function cycleWindow() as Void {
         _windowIdx  = (_windowIdx + 1) % _windows.size();
@@ -97,15 +99,20 @@ class DailyChartView extends WatchUi.View {
     }
 
     private function _drawBars(dc as Graphics.Dc, slice as Array) as Void {
+        // Inset matches _drawGrid — leaves room for the Y-axis labels.
+        var leftInset = 10;
+        var barsAreaX = Constants.CHART_X + leftInset;
+        var barsAreaW = Constants.CHART_W - leftInset;
+
         var slots = _windowDays;
         var gap   = 2;
-        var barW  = (Constants.CHART_W / slots) - gap;
+        var barW  = (barsAreaW / slots) - gap;
         if (barW < 2) { barW = 2; }
 
         var totalUsed = (barW + gap) * slots;
-        var offsetX   = (Constants.CHART_W - totalUsed) / 2;
+        var offsetX   = (barsAreaW - totalUsed) / 2;
         if (offsetX < 0) { offsetX = 0; }
-        var startX    = Constants.CHART_X + offsetX;
+        var startX    = barsAreaX + offsetX;
 
         var now = Time.now().value() as Number;
 
@@ -154,8 +161,8 @@ class DailyChartView extends WatchUi.View {
 
     private function _drawFooter(dc as Graphics.Dc, slice as Array) as Void {
         var rate = _model.calculateRate(slice);
-        dc.drawText(MARGIN-12, 34, Graphics.FONT_XTINY,
-            "Avg: " + BatteryModel.formatRate(rate),
+        dc.drawText(5, 34, Graphics.FONT_XTINY,
+            "Avg " + BatteryModel.formatRatePerDay(rate),
             Graphics.TEXT_JUSTIFY_LEFT);
        
     }

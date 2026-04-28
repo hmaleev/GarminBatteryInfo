@@ -8,7 +8,7 @@ import Toybox.Time;
 // System.getSystemStats(), and Time.now().
 //
 // Callers (BatteryModel, BatteryInfoBackground) construct their own DAO
-// instance. Every data-fetch method honours USE_MOCK — flip it to true to
+// instance. Every data-fetch method honours Constants.USE_MOCK — flip it to true to
 // feed the app synthetic data for simulator testing without persisting
 // anything. Writes become no-ops in mock mode so mock reads stay stable
 // across a session.
@@ -17,18 +17,16 @@ import Toybox.Time;
 //   "hr"       — Array of hourly readings
 //   "dy"       — Array of daily readings
 //   "meta"     — Dictionary { "lastHr", "lastDy" } (background boundary tracking)
-//   "lastB"    — Number (last sampled battery %, for delta attribution)
-//   "accUsb"   — Number (daily USB-gain accumulator, % points)
-//   "accSol"   — Number (daily solar-gain accumulator, % points)
-//   "accHrUsb" — Number (hourly USB-gain accumulator, % points)
-//   "accHrSol" — Number (hourly solar-gain accumulator, % points)
+//   "lastB"    — Float  (last sampled raw battery %, for delta attribution)
+//   "lastC"    — Number (last non-discharging chargeType, for delta attribution)
+//   "lastCT"   — Number (epoch sec of last non-discharging sample; staleness gate)
+//   "accUsb"   — Float  (daily USB-gain accumulator, % points)
+//   "accSol"   — Float  (daily solar-gain accumulator, % points)
+//   "accHrUsb" — Float  (hourly USB-gain accumulator, % points)
+//   "accHrSol" — Float  (hourly solar-gain accumulator, % points)
 //
 (:background)
 class BatteryDao {
-
-    // Flip to true to feed the app mock data for simulator testing.
-    // Writes are no-ops in mock mode — nothing persists.
-    private const USE_MOCK = false;
 
     // Frozen anchor for mock timestamps so the chart data doesn't shift
     // mid-session. Captured on first mock read.
@@ -43,64 +41,100 @@ class BatteryDao {
     // -------------------------------------------------------------------------
 
     function getHourlyReadings() as Array {
-        if (USE_MOCK) { return _mockHourlyReadings(); }
+        if (Constants.USE_MOCK) { return _mockHourlyReadings(); }
         var raw = Application.Storage.getValue("hr") as Array?;
         return (raw != null) ? raw : [] as Array;
     }
 
     function getDailyReadings() as Array {
-        if (USE_MOCK) { return _mockDailyReadings(); }
+        if (Constants.USE_MOCK) { return _mockDailyReadings(); }
         var raw = Application.Storage.getValue("dy") as Array?;
         return (raw != null) ? raw : [] as Array;
     }
 
     function getMeta() as Dictionary {
-        if (USE_MOCK) {
+        if (Constants.USE_MOCK) {
             return { "lastHr" => _mockAnchor(), "lastDy" => _mockAnchor() } as Dictionary;
         }
         var raw = Application.Storage.getValue("meta") as Dictionary?;
-        return (raw != null) ? raw : { "lastHr" => 0, "lastDy" => 0 } as Dictionary;
+        if (raw != null) { return raw; }
+        // First run: anchor both timestamps to now and persist, otherwise the
+        // very first background wake compares `now - 0 >= 3600` and immediately
+        // flushes a zero-gain hourly + daily reading.
+        var n = now();
+        var defaults = { "lastHr" => n, "lastDy" => n } as Dictionary;
+        Application.Storage.setValue("meta", defaults);
+        return defaults;
     }
 
-    function getLastBattery() as Number? {
-        if (USE_MOCK) { return 55; }
-        return Application.Storage.getValue("lastB") as Number?;
+    function getLastBattery() as Float? {
+        if (Constants.USE_MOCK) { return 55.0f; }
+        var v = Application.Storage.getValue("lastB");
+        // Defensive coerce: storage may hold an old Number from prior versions.
+        return (v != null) ? (v as Numeric).toFloat() : null;
     }
 
-    function getDailyAccumulator(source as Number) as Number {
-        if (USE_MOCK) {
-            return (source == CHARGE_SOLAR) ? 12 : 40;
+    function getLastChargeType() as Number {
+        if (Constants.USE_MOCK) { return CHARGE_SOLAR; }
+        var v = Application.Storage.getValue("lastC") as Number?;
+        return (v != null) ? v : CHARGE_DISCHARGING;
+    }
+
+    function getLastChargeTime() as Number {
+        if (Constants.USE_MOCK) { return 0; }
+        var v = Application.Storage.getValue("lastCT") as Number?;
+        return (v != null) ? v : 0;
+    }
+
+    function getDailyAccumulator(source as Number) as Float {
+        if (Constants.USE_MOCK) {
+            return (source == CHARGE_SOLAR) ? 12.0f : 40.0f;
         }
         var key = (source == CHARGE_SOLAR) ? "accSol" : "accUsb";
-        var v = Application.Storage.getValue(key) as Number?;
-        return (v != null) ? v : 0;
+        var v = Application.Storage.getValue(key);
+        return (v != null) ? (v as Numeric).toFloat() : 0.0f;
     }
 
-    function getHourlyAccumulator(source as Number) as Number {
-        if (USE_MOCK) {
-            return (source == CHARGE_SOLAR) ? 2 : 0;
+    function getHourlyAccumulator(source as Number) as Float {
+        if (Constants.USE_MOCK) {
+            return (source == CHARGE_SOLAR) ? 2.0f : 0.0f;
         }
         var key = (source == CHARGE_SOLAR) ? "accHrSol" : "accHrUsb";
-        var v = Application.Storage.getValue(key) as Number?;
-        return (v != null) ? v : 0;
+        var v = Application.Storage.getValue(key);
+        return (v != null) ? (v as Numeric).toFloat() : 0.0f;
+    }
+
+    // Raw float battery level for fractional accumulation. The integer "b"
+    // field on a reading still reflects what the OS displays (toNumber()), so
+    // the user-visible "49%" stays in sync with the system battery widget.
+    function getRawBattery() as Float {
+        if (Constants.USE_MOCK) { return 55.0f; }
+        var stats = System.getSystemStats();
+        var b = stats.battery;
+        return (b != null) ? b : 0.0f;
     }
 
     // Returns the same shape BatteryModel.getCurrentReading() has always returned.
     function getCurrentReading() as Dictionary {
-        if (USE_MOCK) { return _mockCurrentReading(); }
+        if (Constants.USE_MOCK) { return _mockCurrentReading(); }
         var stats  = System.getSystemStats();
         var level  = stats.battery.toNumber();
         var charge = CHARGE_DISCHARGING;
         var solar  = 0;
 
+        // Solar must be detected independently of stats.charging. On Instinct
+        // Solar the panel typically slows discharge without ever flipping the
+        // charging flag — that flag is essentially "USB cable connected".
+        // USB still wins when both signals are present.
+        var intensity = stats.solarIntensity;
         if (stats.charging) {
-            var intensity = stats.solarIntensity;
+            charge = CHARGE_USB;
             if (intensity != null && intensity > 0) {
-                charge = CHARGE_SOLAR;
-                solar  = intensity.toNumber();
-            } else {
-                charge = CHARGE_USB;
+                solar = intensity.toNumber();
             }
+        } else if (intensity != null && intensity > 0) {
+            charge = CHARGE_SOLAR;
+            solar  = intensity.toNumber();
         }
 
         return {
@@ -121,7 +155,7 @@ class BatteryDao {
     }
 
     function now() as Number {
-        if (USE_MOCK) { return _mockAnchor(); }
+        if (Constants.USE_MOCK) { return _mockAnchor(); }
         return Time.now().value() as Number;
     }
 
@@ -130,7 +164,7 @@ class BatteryDao {
     // -------------------------------------------------------------------------
 
     function appendHourlyReading(reading as Dictionary) as Void {
-        if (USE_MOCK) { return; }
+        if (Constants.USE_MOCK) { return; }
         var raw = Application.Storage.getValue("hr") as Array?;
         var hr = (raw != null) ? raw : [] as Array;
         hr.add(reading);
@@ -141,7 +175,7 @@ class BatteryDao {
     }
 
     function appendDailyReading(reading as Dictionary) as Void {
-        if (USE_MOCK) { return; }
+        if (Constants.USE_MOCK) { return; }
         var raw = Application.Storage.getValue("dy") as Array?;
         var dy = (raw != null) ? raw : [] as Array;
         dy.add(reading);
@@ -152,23 +186,33 @@ class BatteryDao {
     }
 
     function setMeta(meta as Dictionary) as Void {
-        if (USE_MOCK) { return; }
+        if (Constants.USE_MOCK) { return; }
         Application.Storage.setValue("meta", meta);
     }
 
-    function setLastBattery(level as Number) as Void {
-        if (USE_MOCK) { return; }
+    function setLastBattery(level as Float) as Void {
+        if (Constants.USE_MOCK) { return; }
         Application.Storage.setValue("lastB", level);
     }
 
-    function setDailyAccumulator(source as Number, value as Number) as Void {
-        if (USE_MOCK) { return; }
+    function setLastChargeType(chargeType as Number) as Void {
+        if (Constants.USE_MOCK) { return; }
+        Application.Storage.setValue("lastC", chargeType);
+    }
+
+    function setLastChargeTime(t as Number) as Void {
+        if (Constants.USE_MOCK) { return; }
+        Application.Storage.setValue("lastCT", t);
+    }
+
+    function setDailyAccumulator(source as Number, value as Float) as Void {
+        if (Constants.USE_MOCK) { return; }
         var key = (source == CHARGE_SOLAR) ? "accSol" : "accUsb";
         Application.Storage.setValue(key, value);
     }
 
-    function setHourlyAccumulator(source as Number, value as Number) as Void {
-        if (USE_MOCK) { return; }
+    function setHourlyAccumulator(source as Number, value as Float) as Void {
+        if (Constants.USE_MOCK) { return; }
         var key = (source == CHARGE_SOLAR) ? "accHrSol" : "accHrUsb";
         Application.Storage.setValue(key, value);
     }

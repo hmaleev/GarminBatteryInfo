@@ -1,5 +1,7 @@
 import Toybox.Lang;
 import Toybox.System;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
 
 // Charging type constants (module-level, visible across all source files)
 const CHARGE_DISCHARGING = 0;
@@ -22,13 +24,33 @@ const MIN_RATE_HOURS = 0.1f;      // 6 minutes
 class BatteryModel {
 
     private var _dao        as BatteryDao;
-    private var _hourlyData as Array;
-    private var _dailyData  as Array;
+    private var _hourlyData as Array?;
+    private var _dailyData  as Array?;
 
     function initialize() {
         _dao        = new BatteryDao();
-        _hourlyData = _dao.getHourlyReadings();
-        _dailyData  = _dao.getDailyReadings();
+        _hourlyData = null;
+        _dailyData  = null;
+    }
+
+    // Invalidates the lazy slice caches so the next _hourly() / _daily() call
+    // re-reads from Storage. Call from a view's onShow() to pick up readings
+    // written by the background process while the foreground app was running.
+    function refresh() as Void {
+        _hourlyData = null;
+        _dailyData  = null;
+    }
+
+    // Lazy loaders — the glance path only needs hourly, so loading daily
+    // eagerly wastes memory on a process with a tight budget.
+    private function _hourly() as Array {
+        if (_hourlyData == null) { _hourlyData = _dao.getHourlyReadings(); }
+        return _hourlyData;
+    }
+
+    private function _daily() as Array {
+        if (_dailyData == null) { _dailyData = _dao.getDailyReadings(); }
+        return _dailyData;
     }
 
     // -------------------------------------------------------------------------
@@ -54,9 +76,10 @@ class BatteryModel {
     // Returns readings from the last `hours` hours, oldest first.
     function getHourlySlice(hours as Number) as Array {
         var cutoff = _dao.now() - (hours * 3600);
+        var data   = _hourly();
         var result = [] as Array;
-        for (var i = 0; i < _hourlyData.size(); i++) {
-            var r = _hourlyData[i] as Dictionary;
+        for (var i = 0; i < data.size(); i++) {
+            var r = data[i] as Dictionary;
             if ((r["t"] as Number) > cutoff) {
                 result.add(r);
             }
@@ -67,10 +90,11 @@ class BatteryModel {
     // Returns readings from the last `days` days, oldest first.
     function getDailySlice(days as Number) as Array {
         var cutoff = _dao.now() - (days * 86400);
+        var data   = _daily();
         var result = [] as Array;
-        for (var i = 0; i < _dailyData.size(); i++) {
-            var r = _dailyData[i] as Dictionary;
-            if ((r["t"] as Number) >= cutoff) {
+        for (var i = 0; i < data.size(); i++) {
+            var r = data[i] as Dictionary;
+            if ((r["t"] as Number) > cutoff) {
                 result.add(r);
             }
         }
@@ -121,25 +145,61 @@ class BatteryModel {
     // Sums the per-hour accumulator field ("gu" for USB, "gs" for solar) across
     // the hourly slice and adds the live partial-hour accumulator from the DAO.
     // `source` must be CHARGE_USB or CHARGE_SOLAR.
-    function getSourceGain(hours as Number, source as Number) as Number {
+    function getSourceGain(hours as Number, source as Number) as Float {
         var key;
         if (source == CHARGE_USB) {
             key = "gu";
         } else if (source == CHARGE_SOLAR) {
             key = "gs";
         } else {
-            return 0;
+            return 0.0f;
         }
 
         var slice = getHourlySlice(hours);
-        var total = 0;
+        var total = 0.0f;
         for (var i = 0; i < slice.size(); i++) {
             var r = slice[i] as Dictionary;
             var v = r[key];
-            if (v != null) { total += v as Number; }
+            // Old readings stored Numbers; new ones store Floats. Coerce.
+            if (v != null) { total += (v as Numeric).toFloat(); }
         }
         total += _dao.getHourlyAccumulator(source);
         return total;
+    }
+
+    // Battery % lost from local midnight today until now.
+    // Positive = net discharge, negative = net gain. Null if no reading
+    // exists from today (e.g. fresh install before the first hourly sample).
+    function getDailyDischargePercent() as Float or Null {
+        var now      = _dao.now();
+        var info     = Gregorian.info(new Time.Moment(now), Time.FORMAT_SHORT);
+        var midnight = now - (info.hour * 3600 + info.min * 60 + info.sec);
+
+        var data  = _hourly();
+        var first = null;
+        for (var i = 0; i < data.size(); i++) {
+            var r = data[i] as Dictionary;
+            if ((r["t"] as Number) >= midnight) {
+                first = r;
+                break;
+            }
+        }
+        if (first == null) { return null; }
+
+        var current = _dao.getCurrentReading();
+        return (first["b"] as Numeric).toFloat() - (current["b"] as Numeric).toFloat();
+    }
+
+    // Formats a daily-discharge value (positive = lost) as "-N%" / "+N%" / "0%" / "---".
+    static function formatDischargePercent(value as Numeric or Null) as String {
+        if (value == null) {
+            return "---";
+        }
+        var f = value.toFloat();
+        var rounded = (f >= 0.0f) ? (f + 0.5f).toNumber() : -(((-f) + 0.5f).toNumber());
+        if (rounded == 0)  { return "0%"; }
+        if (rounded > 0)   { return "-" + rounded.format("%d") + "%"; }
+        return "+" + (-rounded).format("%d") + "%";
     }
 
     // Picks the best available discharge rate for the life estimate (6h → 12h → 24h → 3h → 1h).
@@ -177,15 +237,17 @@ class BatteryModel {
     // Returns { "usb" => Number, "sol" => Number } in battery % points.
     function getChargeGains(days as Number) as Dictionary {
         var slice = getDailySlice(days);
-        var usb = 0;
-        var sol = 0;
+        var usb = 0.0f;
+        var sol = 0.0f;
         for (var i = 0; i < slice.size(); i++) {
             var r = slice[i] as Dictionary;
             var gu = r["gu"];
             var gs = r["gs"];
-            if (gu != null) { usb += gu as Number; }
-            if (gs != null) { sol += gs as Number; }
+            if (gu != null) { usb += (gu as Numeric).toFloat(); }
+            if (gs != null) { sol += (gs as Numeric).toFloat(); }
         }
+        usb += _dao.getDailyAccumulator(CHARGE_USB);
+        sol += _dao.getDailyAccumulator(CHARGE_SOLAR);
         return { "usb" => usb, "sol" => sol };
     }
 
@@ -198,13 +260,30 @@ class BatteryModel {
         return prefix + rate.format("%.1f") + "%/h";
     }
 
-    // Formats a battery-percent gain as "+N%" / "---".
-    // Null or zero-or-negative values render as "---" (no gain to report).
-    static function formatPercent(value as Number or Null) as String {
-        if (value == null || value <= 0) {
+    // Formats a rate (given in %/h) as "+X.X%/d" / "-X.X%/d" / "---".
+    static function formatRatePerDay(ratePerHour as Float or Null) as String {
+        if (ratePerHour == null) {
             return "---";
         }
-        return "+" + value.format("%d") + "%";
+        var perDay = ratePerHour * 24.0f;
+        var prefix = (perDay >= 0.0f) ? "+" : "";
+        return prefix + perDay.format("%.1f") + "%/d";
+    }
+
+    // Formats a battery-percent gain as "+N%" / "---".
+    // Accepts Float (fractional accumulator) or Number (legacy). Anything that
+    // would round to 0 renders as "---" — sub-half-percent trickle isn't worth
+    // a "+0%" line, but the underlying value still accumulates over time.
+    static function formatPercent(value as Numeric or Null) as String {
+        if (value == null) {
+            return "---";
+        }
+        var f = value.toFloat();
+        if (f < 0.5f) {
+            return "---";
+        }
+        var rounded = (f + 0.5f).toNumber();
+        return "+" + rounded.format("%d") + "%";
     }
 
 }

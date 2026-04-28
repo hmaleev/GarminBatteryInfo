@@ -13,9 +13,6 @@ class BatteryInfoApp extends Application.AppBase {
     private var _delegate  as PageDelegate?;
     private var _pageIndex as Number;
 
-    // Total number of pages — update this when pages are added or removed.
-    private const NUM_PAGES = 4;
-
     (:glance)
     function initialize() {
         AppBase.initialize();
@@ -44,8 +41,7 @@ class BatteryInfoApp extends Application.AppBase {
 
     (:glance)
     function getGlanceView() {
-        var model = new BatteryModel();
-        return [new GlanceView(model)];
+        return [new GlanceView()];
     }
 
     function getServiceDelegate() as Array {
@@ -58,7 +54,7 @@ class BatteryInfoApp extends Application.AppBase {
         var delegate = _delegate;
         if (pages == null || delegate == null) { return; }
 
-        _pageIndex = (_pageIndex + delta + NUM_PAGES) % NUM_PAGES;
+        _pageIndex = (_pageIndex + delta + Constants.NUM_PAGES) % Constants.NUM_PAGES;
         var animation = (delta > 0) ? WatchUi.SLIDE_UP : WatchUi.SLIDE_DOWN;
         WatchUi.switchToView(pages[_pageIndex] as Views, delegate, animation);
     }

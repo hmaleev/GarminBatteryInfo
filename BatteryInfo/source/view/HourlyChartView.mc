@@ -27,7 +27,9 @@ class HourlyChartView extends WatchUi.View {
         _windowHours = _windows[_windowIdx];
     }
 
-    function onShow() as Void {}
+    function onShow() as Void {
+        _model.refresh();
+    }
 
     function cycleWindow() as Void {
         _windowIdx   = (_windowIdx + 1) % _windows.size();

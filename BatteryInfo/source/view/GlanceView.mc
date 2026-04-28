@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 //
@@ -20,11 +21,8 @@ class GlanceView extends WatchUi.GlanceView {
     private const BAR_W    = 160;
     private const BAR_H    = 10;
 
-    private var _model as BatteryModel;
-
-    function initialize(model as BatteryModel) {
+    function initialize() {
         GlanceView.initialize();
-        _model = model;
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -32,35 +30,33 @@ class GlanceView extends WatchUi.GlanceView {
         dc.clear();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
 
-        var reading    = _model.getCurrentReading();
-        var level      = reading["b"] as Number;
-        var chargeType = reading["c"] as Number;
-        var charging   = chargeType != CHARGE_DISCHARGING;
+        // Call System directly — BatteryDao is (:background) only, so the
+        // glance binary may not include it, and any access via _model that
+        // routes through the DAO would throw at runtime.
+        var level    = null;
+        var charging = false;
+        try {
+            var stats = System.getSystemStats();
+            if (stats != null && stats.battery != null) {
+                level    = stats.battery.toNumber();
+                charging = stats.charging;
+            }
+        } catch (e) {
+            level = null;
+        }
 
-        // Row 1: header label + charge type
+        var levelStr = (level != null) ? (level.toString() + "%") : "--%";
+        var remStr   = charging ? "CHG" : "---";
+
+        // Header (row 1) + values (row 2). Content area is roughly 45px tall,
+        // so two FONT_XTINY rows (~15px each) at y=0 and y=18 fit cleanly.
         dc.drawText(MARGIN, 0, Graphics.FONT_XTINY,
             "BATTERY INFO", Graphics.TEXT_JUSTIFY_LEFT);
-    
-
-        // Row 2: battery % (large, left) + estimate (right)
-        dc.drawText(MARGIN, 26, Graphics.FONT_XTINY,
-            level.toString() + "%", Graphics.TEXT_JUSTIFY_LEFT);
-        var bestRate = _model.getBestRate();
-        var remHours = _model.estimateRemainingHours(level, bestRate);
-        var remStr   = formatRemainingDH(remHours, charging);
-        dc.drawText(SCREEN_W - MARGIN-5, 26, Graphics.FONT_XTINY,
+        dc.drawText(MARGIN, 18, Graphics.FONT_XTINY,
+            levelStr, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(dc.getWidth() - MARGIN, 18, Graphics.FONT_XTINY,
             remStr, Graphics.TEXT_JUSTIFY_RIGHT);
 
-        
-    }
-
-    // Always-"Xd Yh" formatter. Charging → "CHG", unknown → "---".
-    private function formatRemainingDH(hours as Float or Null, charging as Boolean) as String {
-        if (charging) { return "CHG"; }
-        if (hours == null) { return "---"; }
-        var d = (hours / 24.0f).toNumber();
-        var h = (hours - d * 24).toNumber();
-        return Lang.format("$1$d $2$h", [d, h]);
     }
 
 }

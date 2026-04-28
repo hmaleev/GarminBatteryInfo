@@ -27,7 +27,9 @@ class RatesView extends WatchUi.View {
         _mode  = MODE_DSC;
     }
 
-    function onShow() as Void {}
+    function onShow() as Void {
+        _model.refresh();
+    }
 
     function cycleWindow() as Void {
         _mode = (_mode + 1) % 3;

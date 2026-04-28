@@ -7,23 +7,11 @@ import Toybox.WatchUi;
 // OverviewView — Page 1
 //
 // The Instinct 3 Solar has a physical secondary circular display (62×62 px)
-// that maps to canvas coordinates x=113..175, y=0..62 (center 144, 31).
+// at canvas coordinates x=113..175, y=0..62 (center 144, 31).
 //
-// Two layouts depending on charge state:
-//
-//   CHARGING                    NOT CHARGING
-//  ┌──────────────────────┐     ┌──────────────────────┐
-//  │             ╭──────╮ │     │                       │
-//  │             │ USB  │ │     │         49%           │
-//  │             │  or  │ │     │                       │
-//  │             │ SOL  │ │     │       [========]      │
-//  │             ╰──────╯ │     │  ─────────────────    │
-//  │         49%           │     │  Est: 14d             │
-//  │       [========]      │     │  Garmin: 5.0d         │
-//  │  ─────────────────    │     └──────────────────────┘
-//  │  Est: CHG             │
-//  │  Garmin: 5.0d         │
-//  └──────────────────────┘
+// Layout: "BATTERY" header, percentage (in subscreen when charging, otherwise
+// centered there too), battery bar, then estimate rows: "Est:", "Today:",
+// optional "7d SOL:" / "7d USB:" rows when those sources have data.
 //
 class OverviewView extends WatchUi.View {
 
@@ -43,6 +31,7 @@ class OverviewView extends WatchUi.View {
     }
 
     function onShow() as Void {
+        _model.refresh();
         _reading = _model.getCurrentReading();
         _stats   = _model.getSystemStats();
     }
@@ -56,36 +45,23 @@ class OverviewView extends WatchUi.View {
         var chargeType = _reading["c"] as Number;
         var charging   = chargeType != CHARGE_DISCHARGING;
 
-        var numFont;
-        var numY;
+        var numFont = Graphics.FONT_TINY;
+        var numY    = 20;
 
-        numY = 20;
         dc.drawText(30, numY, Graphics.FONT_SMALL,
                 "BATTERY ", Graphics.TEXT_JUSTIFY_LEFT);
 
-
         if (charging) {
-            // ── Secondary display: charging type label ───────────────────────
-            // Drawn in the top-right circular subscreen region (center 144,31).
+            // Secondary display (top-right circular subscreen, center 144,31):
+            // charge-source label above, percentage below.
             var chargeLabel = (chargeType == CHARGE_USB) ? "USB" : "SOL";
-            
             dc.drawText(Constants.SUB_CX, Constants.SUB_CY - 12, Graphics.FONT_SMALL,
                 chargeLabel, Graphics.TEXT_JUSTIFY_CENTER);
-
-            dc.drawText(Constants.SUB_CX, Constants.SUB_CY-8, Graphics.FONT_SMALL,
-            level.toString() + "%", Graphics.TEXT_JUSTIFY_CENTER);
-
-
-            // ── Main display: percentage starts below the subscreen region ───
-            numFont = Graphics.FONT_TINY;
+            dc.drawText(Constants.SUB_CX, Constants.SUB_CY - 8, Graphics.FONT_SMALL,
+                level.toString() + "%", Graphics.TEXT_JUSTIFY_CENTER);
         } else {
-            // ── Full screen: just the percentage, larger font ────────────────
-            numFont = Graphics.FONT_TINY;
-
-            // ── Battery percentage ───────────────────────────────────────────────
-            dc.drawText(Constants.SUB_CX, Constants.SUB_CY-8, numFont,
-            level.toString() + "%", Graphics.TEXT_JUSTIFY_CENTER);
-
+            dc.drawText(Constants.SUB_CX, Constants.SUB_CY - 8, numFont,
+                level.toString() + "%", Graphics.TEXT_JUSTIFY_CENTER);
         }
 
 
@@ -119,28 +95,25 @@ class OverviewView extends WatchUi.View {
             Graphics.TEXT_JUSTIFY_LEFT);
         y += step;
 
-        // // Solar intensity — only shown when actually charging via solar
-        // if ((_reading["c"] as Number) == CHARGE_SOLAR) {
-        //     var solar = _reading["s"] as Number;
-        //     dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-        //          "SOL: +" + solar.toString() + "%",
-        //         Graphics.TEXT_JUSTIFY_LEFT);
-        //     y += step;
-        // }
+        var dayDsc = _model.getDailyDischargePercent();
+        dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
+            "Today: " + BatteryModel.formatDischargePercent(dayDsc),
+            Graphics.TEXT_JUSTIFY_LEFT);
+        y += step;
 
         // 7-day charge gains — only shown when at least one source has data
-        var gains = _model.getChargeGains(7);
-        var usbGain = gains["usb"] as Number;
-        var solGain = gains["sol"] as Number;
-        if (solGain > 0) {
+        var gains   = _model.getChargeGains(7);
+        var usbGain = (gains["usb"] as Numeric).toFloat();
+        var solGain = (gains["sol"] as Numeric).toFloat();
+        if (solGain >= 0.5f) {
             dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-                "7d SOL: +" + solGain.toString() + "%",
+                "7d SOL: " + BatteryModel.formatPercent(solGain),
                 Graphics.TEXT_JUSTIFY_LEFT);
             y += step;
         }
-        if (usbGain > 0) {
+        if (usbGain >= 0.5f) {
             dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-                "7d USB: +" + usbGain.toString() + "%",
+                "7d USB: " + BatteryModel.formatPercent(usbGain),
                 Graphics.TEXT_JUSTIFY_LEFT);
         }
     }
