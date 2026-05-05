@@ -217,6 +217,29 @@ class BatteryDao {
         Application.Storage.setValue(key, value);
     }
 
+    // Wipes the per-reading "gs" (solar gain) field across every stored hourly
+    // and daily reading. Used when a full USB top-up supersedes prior solar
+    // contribution; chart totals then reflect only post-reset solar gain.
+    function clearStoredSolarGains() as Void {
+        if (Constants.USE_MOCK) { return; }
+        var hr = Application.Storage.getValue("hr") as Array?;
+        if (hr != null) {
+            for (var i = 0; i < hr.size(); i++) {
+                var r = hr[i] as Dictionary;
+                r["gs"] = 0.0f;
+            }
+            Application.Storage.setValue("hr", hr);
+        }
+        var dy = Application.Storage.getValue("dy") as Array?;
+        if (dy != null) {
+            for (var i = 0; i < dy.size(); i++) {
+                var r = dy[i] as Dictionary;
+                r["gs"] = 0.0f;
+            }
+            Application.Storage.setValue("dy", dy);
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Mock data
     // -------------------------------------------------------------------------
@@ -281,8 +304,8 @@ class BatteryDao {
         return {
             "t" => _mockAnchor(),
             "b" => 55,
-            "c" => CHARGE_SOLAR,
-            "s" => 40
+            "c" => CHARGE_DISCHARGING,
+            "s" => 0
         };
     }
 

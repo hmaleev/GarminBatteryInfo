@@ -141,32 +141,6 @@ class BatteryModel {
         return rate;
     }
 
-    // Battery % gained from a specific charge source over the last `hours` hours.
-    // Sums the per-hour accumulator field ("gu" for USB, "gs" for solar) across
-    // the hourly slice and adds the live partial-hour accumulator from the DAO.
-    // `source` must be CHARGE_USB or CHARGE_SOLAR.
-    function getSourceGain(hours as Number, source as Number) as Float {
-        var key;
-        if (source == CHARGE_USB) {
-            key = "gu";
-        } else if (source == CHARGE_SOLAR) {
-            key = "gs";
-        } else {
-            return 0.0f;
-        }
-
-        var slice = getHourlySlice(hours);
-        var total = 0.0f;
-        for (var i = 0; i < slice.size(); i++) {
-            var r = slice[i] as Dictionary;
-            var v = r[key];
-            // Old readings stored Numbers; new ones store Floats. Coerce.
-            if (v != null) { total += (v as Numeric).toFloat(); }
-        }
-        total += _dao.getHourlyAccumulator(source);
-        return total;
-    }
-
     // Battery % lost from local midnight today until now.
     // Positive = net discharge, negative = net gain. Null if no reading
     // exists from today (e.g. fresh install before the first hourly sample).
@@ -232,6 +206,17 @@ class BatteryModel {
         return Lang.format("$1$h $2$m", [h, m]);
     }
 
+    // Formats Garmin's batteryInDays estimate (System.Stats) as a human string.
+    // "CHG" while charging; "<1d" for sub-day; "Nd" / "N.Nd" otherwise.
+    static function formatDaysRemaining(days as Float or Null, charging as Boolean) as String {
+        if (charging) { return "CHG"; }
+        if (days == null) { return "---"; }
+        var d = days.toFloat();
+        if (d < 1.0f) { return "<1d"; }
+        if (d < 10.0f) { return d.format("%.1f") + "d"; }
+        return d.format("%.0f") + "d";
+    }
+
     // Returns cumulative USB and solar charge gains over the last `days` days.
     // Sums the "gu" (USB) and "gs" (solar) fields stored in daily readings.
     // Returns { "usb" => Number, "sol" => Number } in battery % points.
@@ -248,6 +233,24 @@ class BatteryModel {
         }
         usb += _dao.getDailyAccumulator(CHARGE_USB);
         sol += _dao.getDailyAccumulator(CHARGE_SOLAR);
+        return { "usb" => usb, "sol" => sol };
+    }
+
+    // Hourly counterpart to getChargeGains — single slice scan returning both
+    // USB and solar gains so chart footers don't iterate the slice twice.
+    function getHourlyChargeGains(hours as Number) as Dictionary {
+        var slice = getHourlySlice(hours);
+        var usb = 0.0f;
+        var sol = 0.0f;
+        for (var i = 0; i < slice.size(); i++) {
+            var r = slice[i] as Dictionary;
+            var gu = r["gu"];
+            var gs = r["gs"];
+            if (gu != null) { usb += (gu as Numeric).toFloat(); }
+            if (gs != null) { sol += (gs as Numeric).toFloat(); }
+        }
+        usb += _dao.getHourlyAccumulator(CHARGE_USB);
+        sol += _dao.getHourlyAccumulator(CHARGE_SOLAR);
         return { "usb" => usb, "sol" => sol };
     }
 
@@ -284,6 +287,20 @@ class BatteryModel {
         }
         var rounded = (f + 0.5f).toNumber();
         return "+" + rounded.format("%d") + "%";
+    }
+
+    // Formats solar/USB gains as "S+x% U+x%". Either side is omitted when its
+    // value rounds to "---" (sub-0.5% per formatPercent). Returns "" when both
+    // are below the threshold so callers can skip the draw entirely.
+    static function formatSourceGains(sol as Float, usb as Float) as String {
+        var solStr = formatPercent(sol);
+        var usbStr = formatPercent(usb);
+        var hasSol = !solStr.equals("---");
+        var hasUsb = !usbStr.equals("---");
+        if (hasSol && hasUsb) { return "S" + solStr + " U" + usbStr; }
+        if (hasSol)           { return "S" + solStr; }
+        if (hasUsb)           { return "U" + usbStr; }
+        return "";
     }
 
 }

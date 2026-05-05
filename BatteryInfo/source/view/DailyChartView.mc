@@ -15,7 +15,7 @@ class DailyChartView extends WatchUi.View {
 
     private const MARGIN  = 30;
     private const CHART_Y = 70;
-    private const LABEL_Y = 126;  // day-name row
+    private const LABEL_Y = 130;  // day-name row baseline
 
 
     private var _model      as BatteryModel;
@@ -59,7 +59,7 @@ class DailyChartView extends WatchUi.View {
         }
 
         _drawFooter(dc, slice);
-        ViewUtils.drawPageIndicator(dc, 4);
+        ViewUtils.drawPageIndicator(dc, 3);
     }
 
     private function _drawHeader(dc as Graphics.Dc) as Void {
@@ -85,15 +85,12 @@ class DailyChartView extends WatchUi.View {
     }
 
     private function _drawYAxisLabels(dc as Graphics.Dc) as Void {
+        // Only label 0/50/100 — at the smaller chart height 25/75 labels overlap.
         var fontH = dc.getFontHeight(Graphics.FONT_XTINY) / 2;
         dc.drawText(Constants.CHART_X + 3, _batteryToY(100) - fontH, Graphics.FONT_XTINY,
             "100", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(Constants.CHART_X + 3, _batteryToY(75) - fontH, Graphics.FONT_XTINY,
-            "75", Graphics.TEXT_JUSTIFY_RIGHT);
         dc.drawText(Constants.CHART_X + 3, _batteryToY(50) - fontH, Graphics.FONT_XTINY,
             "50", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(Constants.CHART_X + 3, _batteryToY(25) - fontH, Graphics.FONT_XTINY,
-            "25", Graphics.TEXT_JUSTIFY_RIGHT);
         dc.drawText(Constants.CHART_X + 3, _batteryToY(0) - fontH, Graphics.FONT_XTINY,
             "0", Graphics.TEXT_JUSTIFY_RIGHT);
     }
@@ -132,8 +129,8 @@ class DailyChartView extends WatchUi.View {
                 var t = slice[j]["t"] as Number;
                 if (t > slotStart && t <= slotEnd) {
                     var level = slice[j]["b"] as Number;
-                    var barH  = (level * Constants.CHART_H) / 100;
-                    var barY  = CHART_Y + Constants.CHART_H - barH;
+                    var barH  = (level * 60) / 100;
+                    var barY  = CHART_Y + 60 - barH;
                     if (barH > 0) {
                         dc.fillRectangle(barX, barY, barW, barH);
                     }
@@ -155,7 +152,7 @@ class DailyChartView extends WatchUi.View {
         var info   = Gregorian.info(moment, Time.FORMAT_SHORT);
         var dow    = info.day_of_week;
         var name   = (dow >= 1 && dow <= 7) ? DAY_NAMES[dow-1] : "?";
-        dc.drawText(centerX, LABEL_Y + 20, Graphics.FONT_XTINY, name,
+        dc.drawText(centerX, LABEL_Y, Graphics.FONT_XTINY, name,
             Graphics.TEXT_JUSTIFY_CENTER);
     }
 
@@ -164,11 +161,20 @@ class DailyChartView extends WatchUi.View {
         dc.drawText(5, 34, Graphics.FONT_XTINY,
             "Avg " + BatteryModel.formatRatePerDay(rate),
             Graphics.TEXT_JUSTIFY_LEFT);
-       
+
+        var gains = _model.getChargeGains(_windowDays);
+        var parts = BatteryModel.formatSourceGains(
+            (gains["sol"] as Numeric).toFloat(),
+            (gains["usb"] as Numeric).toFloat());
+        if (parts.length() > 0) {
+            dc.drawText(40, 152, Graphics.FONT_XTINY,
+                parts, Graphics.TEXT_JUSTIFY_LEFT);
+        }
     }
 
     private function _batteryToY(pct as Number) as Number {
-        return CHART_Y + Constants.CHART_H - (pct * Constants.CHART_H / 100);
+        return CHART_Y + 60 - (pct * Constants.CHART_H / 100);
     }
 
 }
+ 

@@ -8,7 +8,7 @@ module Constants {
 
     // Flip to true to feed the app mock data for simulator testing.
     // Writes in BatteryDao become no-ops in mock mode — nothing persists.
-    const USE_MOCK = false;
+    const USE_MOCK = false  ;
 
     // Main display width in pixels
     const SCREEN_W = 176;
@@ -20,7 +20,7 @@ module Constants {
     // Shared chart layout (HourlyChartView and DailyChartView)
     const CHART_X = 35;
     const CHART_W = 125;
-    const CHART_H = 75;
+    const CHART_H = 50;
 
     // Total number of navigable pages. Update here when pages are added or removed.
     const NUM_PAGES = 4;

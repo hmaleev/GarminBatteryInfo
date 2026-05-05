@@ -10,8 +10,8 @@ import Toybox.WatchUi;
 // at canvas coordinates x=113..175, y=0..62 (center 144, 31).
 //
 // Layout: "BATTERY" header, percentage (in subscreen when charging, otherwise
-// centered there too), battery bar, then estimate rows: "Est:", "Today:",
-// optional "7d SOL:" / "7d USB:" rows when those sources have data.
+// centered there too), battery bar, then a single row with "Est:" (left) and
+// "Today:" (right).
 //
 class OverviewView extends WatchUi.View {
 
@@ -48,8 +48,8 @@ class OverviewView extends WatchUi.View {
         var numFont = Graphics.FONT_TINY;
         var numY    = 20;
 
-        dc.drawText(30, numY, Graphics.FONT_SMALL,
-                "BATTERY ", Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(20, numY, Graphics.FONT_SMALL,
+                "BATTERY", Graphics.TEXT_JUSTIFY_LEFT);
 
         if (charging) {
             // Secondary display (top-right circular subscreen, center 144,31):
@@ -85,36 +85,34 @@ class OverviewView extends WatchUi.View {
 
     private function _drawEstimates(dc as Graphics.Dc, level as Number,
                                     charging as Boolean, startY as Number) as Void {
-        var y    = startY;
-        var step = 22;
-
-        var bestRate = _model.getBestRate();
-        var remHours = _model.estimateRemainingHours(level, bestRate);
-        dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-            "Est: " + BatteryModel.formatRemaining(remHours, charging),
-            Graphics.TEXT_JUSTIFY_LEFT);
-        y += step;
-
-        var dayDsc = _model.getDailyDischargePercent();
-        dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-            "Today: " + BatteryModel.formatDischargePercent(dayDsc),
-            Graphics.TEXT_JUSTIFY_LEFT);
-        y += step;
-
-        // 7-day charge gains — only shown when at least one source has data
-        var gains   = _model.getChargeGains(7);
-        var usbGain = (gains["usb"] as Numeric).toFloat();
-        var solGain = (gains["sol"] as Numeric).toFloat();
-        if (solGain >= 0.5f) {
-            dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-                "7d SOL: " + BatteryModel.formatPercent(solGain),
-                Graphics.TEXT_JUSTIFY_LEFT);
-            y += step;
+        // Prefer Garmin's own batteryInDays estimate when available; fall back
+        // to our discharge-rate-based estimate otherwise.
+        var estStr;
+        var days = _stats.batteryInDays;
+        if (!charging && days != null) {
+            estStr = BatteryModel.formatDaysRemaining(days, false);
+        } else {
+            var bestRate = _model.getBestRate();
+            var remHours = _model.estimateRemainingHours(level, bestRate);
+            estStr = BatteryModel.formatRemaining(remHours, charging);
         }
-        if (usbGain >= 0.5f) {
-            dc.drawText(MARGIN, y, Graphics.FONT_XTINY,
-                "7d USB: " + BatteryModel.formatPercent(usbGain),
-                Graphics.TEXT_JUSTIFY_LEFT);
+        var dayDsc = _model.getDailyDischargePercent();
+        dc.drawText(MARGIN, startY, Graphics.FONT_XTINY,
+            "Est: " + estStr,
+            Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(Constants.SCREEN_W, startY, Graphics.FONT_XTINY,
+            "Today: " + BatteryModel.formatDischargePercent(dayDsc),
+            Graphics.TEXT_JUSTIFY_RIGHT);
+
+        // 7-day source-gain summary. Skipped when both sources round to "---".
+        var gains = _model.getChargeGains(7);
+        var parts = BatteryModel.formatSourceGains(
+            (gains["sol"] as Numeric).toFloat(),
+            (gains["usb"] as Numeric).toFloat());
+        if (parts.length() > 0) {
+            var rowY = startY + dc.getFontHeight(Graphics.FONT_XTINY) + 2;
+            dc.drawText(Constants.SCREEN_W / 2, rowY, Graphics.FONT_XTINY,
+                "7d: " + parts, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 

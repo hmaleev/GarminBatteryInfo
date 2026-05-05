@@ -31,9 +31,9 @@ class BatteryInfoApp extends Application.AppBase {
         var model = new BatteryModel();
         _pages = [
             new OverviewView(model),    // Page 1: battery level + estimates
-            new RatesView(model),       // Page 2: DSC/SOL/USB modes, 3/6/12/24h
-            new HourlyChartView(model), // Page 3: hourly dot+line chart
-            new DailyChartView(model)   // Page 4: daily bar chart
+            new HourlyChartView(model), // Page 2: hourly dot+line chart + rates
+            new DailyChartView(model),  // Page 3: daily bar chart + source gains
+            new SolarChartView(model)   // Page 4: solar intensity bar chart
         ] as Array;
         _delegate = new PageDelegate(self);
         return [ _pages[0] as Views, _delegate ];

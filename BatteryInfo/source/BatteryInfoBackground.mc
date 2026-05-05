@@ -81,6 +81,16 @@ class BatteryInfoBackground extends System.ServiceDelegate {
             _dao.setLastChargeTime(now);
         }
 
+        // A full USB top-up supersedes any prior solar contribution — the
+        // panel's gains have effectively been replaced by wall power. Zero
+        // both live accumulators and the stored per-reading "gs" fields so
+        // displayed solar totals immediately reflect post-reset gain only.
+        if (chargeType == CHARGE_USB && levelF >= 100.0f) {
+            _dao.setHourlyAccumulator(CHARGE_SOLAR, 0.0f);
+            _dao.setDailyAccumulator(CHARGE_SOLAR, 0.0f);
+            _dao.clearStoredSolarGains();
+        }
+
         // Build flush entries as fresh dicts. Appending `reading` to both
         // arrays and then mutating it would alias — the hourly entry's gu/gs
         // would get clobbered by the daily flush's totals on a wake that

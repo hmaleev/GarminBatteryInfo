@@ -10,7 +10,7 @@ import Toybox.WatchUi;
 //
 class HourlyChartView extends WatchUi.View {
 
-    private const MARGIN  = 30;
+    private const MARGIN  = 16;
     private const CHART_Y = 75;   // below header row
 
 
@@ -55,7 +55,7 @@ class HourlyChartView extends WatchUi.View {
         }
 
         _drawFooter(dc, slice);
-        ViewUtils.drawPageIndicator(dc, 3);
+        ViewUtils.drawPageIndicator(dc, 2);
     }
 
     private function _drawHeader(dc as Graphics.Dc) as Void {
@@ -67,8 +67,6 @@ class HourlyChartView extends WatchUi.View {
     }
 
     private function _drawGrid(dc as Graphics.Dc) as Void {
-        // Dashed horizontal lines at 25 %, 50 %, 75 %
-        // var labelW = dc.getTextWidthInPixels("75", Graphics.FONT_XTINY);
         var gridX  = Constants.CHART_X + 10;
         var percents = [0, 25, 50, 75, 100] as Array;
         for (var i = 0; i < percents.size(); i++) {
@@ -83,17 +81,13 @@ class HourlyChartView extends WatchUi.View {
     }
 
     private function _drawYAxisLabels(dc as Graphics.Dc) as Void {
-        // Only label the three grid lines (25/50/75) — omitting 0 and 100
-        // prevents overlap with the chart top edge, chart bottom edge, and footer.
+        // Only label 0/50/100 — at the smaller chart height the 25/75 labels
+        // collide vertically with their neighbours.
         var fontH = dc.getFontHeight(Graphics.FONT_XTINY) / 2;
-          dc.drawText(Constants.CHART_X+3, _batteryToY(100) - fontH, Graphics.FONT_XTINY,
+        dc.drawText(Constants.CHART_X+3, _batteryToY(100) - fontH, Graphics.FONT_XTINY,
             "100", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(Constants.CHART_X+3, _batteryToY(75) - fontH, Graphics.FONT_XTINY,
-            "75", Graphics.TEXT_JUSTIFY_RIGHT);
         dc.drawText(Constants.CHART_X+3, _batteryToY(50) - fontH, Graphics.FONT_XTINY,
             "50", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(Constants.CHART_X+3, _batteryToY(25) - fontH, Graphics.FONT_XTINY,
-            "25", Graphics.TEXT_JUSTIFY_RIGHT);
         dc.drawText(Constants.CHART_X+3, _batteryToY(0) - fontH, Graphics.FONT_XTINY,
             "0", Graphics.TEXT_JUSTIFY_RIGHT);
     }
@@ -123,21 +117,30 @@ class HourlyChartView extends WatchUi.View {
     }
  
     private function _drawFooter(dc as Graphics.Dc, slice as Array) as Void {
-        // Footer starts at Y=144 — safely below chart bottom (Y=132) and the
-        // lowest Y-axis label which sits inside the chart area.
-        var rate    = _model.calculateRate(slice);
-       
-
+        var rate     = _model.calculateRate(slice);
         var reading  = _model.getCurrentReading();
         var charging = (reading["c"] as Number) != CHARGE_DISCHARGING;
         var remHours = _model.estimateRemainingHours(reading["b"] as Number, rate);
-         dc.drawText(MARGIN, 30, Graphics.FONT_XTINY,
+
+        dc.drawText(MARGIN, 30, Graphics.FONT_XTINY,
             "Est: " + BatteryModel.formatRemaining(remHours, charging),
             Graphics.TEXT_JUSTIFY_LEFT);
 
-         dc.drawText(MARGIN + 15, 152, Graphics.FONT_XTINY,
-            "Rate: " + BatteryModel.formatRate(rate),
-            Graphics.TEXT_JUSTIFY_LEFT);
+        // Two stacked rows below the chart, centered so neither hits the
+        // round display's bottom-corner curvature.
+        var cx = Constants.SCREEN_W / 2;
+        dc.drawText(cx, 132, Graphics.FONT_XTINY,
+            "Avg: " + BatteryModel.formatRate(rate),
+            Graphics.TEXT_JUSTIFY_CENTER);
+
+        var gains = _model.getHourlyChargeGains(_windowHours);
+        var parts = BatteryModel.formatSourceGains(
+            (gains["sol"] as Numeric).toFloat(),
+            (gains["usb"] as Numeric).toFloat());
+        if (parts.length() > 0) {
+            dc.drawText(cx, 154, Graphics.FONT_XTINY,
+                parts, Graphics.TEXT_JUSTIFY_CENTER);
+        }
     }
 
     private function _batteryToY(pct as Number) as Number {

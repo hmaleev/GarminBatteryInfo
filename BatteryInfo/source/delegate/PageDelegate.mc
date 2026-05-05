@@ -2,7 +2,7 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 //
-// PageDelegate — shared input handler for all three pages.
+// PageDelegate — shared input handler for all pages.
 //
 // Navigation:
 //   UP   → previous page (wraps)
